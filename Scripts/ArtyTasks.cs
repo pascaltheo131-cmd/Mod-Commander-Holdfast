@@ -282,8 +282,9 @@ namespace HoldfastCommander
 
         private static Vector3 Spot(Battery b, int i) => b.CannonPos + b.Forward * Ahead[i] + b.Right * Side[i];
 
-        // Types du jeu (EmplacementType) : « Ammobox » caisse de boulets, « HowitzerAmmobox » pour l'obusier.
-        private static string KindOf(Battery b, int i) => i == 0 && b.IsHowitzer ? "HowitzerAmmobox" : Kinds[i];
+        // Type du jeu (EmplacementType) : « Ammobox » caisse de boulets, aussi pour l'obusier napoléonien
+        // (« HowitzerAmmobox » est la caisse d'obus de l'obusier WW1 de Frontlines, z75).
+        private static string KindOf(Battery b, int i) => Kinds[i];
 
         private static string V(Vector3 v) => ServerConsole.Num(v.x) + "," + ServerConsole.Num(v.y) + "," + ServerConsole.Num(v.z);
 

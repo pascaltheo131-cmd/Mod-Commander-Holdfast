@@ -20,7 +20,7 @@ namespace HoldfastCommander
     ///
     /// Vu dans le code du jeu (décompilé) :
     /// - « unique 0 » sur la caisse ne fait rien côté serveur : un joueur prend son boulet par une demande de port de son
-    ///   client. Le servant reçoit donc le boulet par equipCarryableItem (CannonBall, HowitzerHEShell pour l'obusier), sans
+    ///   client. Le servant reçoit donc le boulet par equipCarryableItem (CannonBall, aussi pour l'obusier), sans
     ///   id d'objet : visible en main pour tous, et exigé par le chargement (transition 3).
     /// - equipCarryableItem AmmoBox &lt;bot&gt; &lt;id&gt; : la caisse de la carte est ramassée et portée par le bot. Le
     ///   changement d'arme (switchWeapon) la pose devant lui.
@@ -235,10 +235,9 @@ namespace HoldfastCommander
             }
         }
 
-        public bool IsHowitzer => Cannon != null && Cannon.name.IndexOf("Howitzer", System.StringComparison.OrdinalIgnoreCase) >= 0;
-
-        /// <summary>Projectile porté par le chargeur (CarryableObjectType) : obus pour l'obusier, boulet sinon.</summary>
-        public string ShotCarry => IsHowitzer ? "HowitzerHEShell" : "CannonBall";
+        /// <summary>Projectile porté par le chargeur (CarryableObjectType). Boulet aussi pour l'obusier napoléonien
+        /// (MovableCannon_FieldHowitzer, …AREV_Howitzer…) : HowitzerHEShell est l'obus de l'obusier WW1 de Frontlines (z75).</summary>
+        public string ShotCarry => "CannonBall";
 
         public bool HasBox => Box != null;
 
