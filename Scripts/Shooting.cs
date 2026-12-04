@@ -6,8 +6,6 @@ namespace HoldfastCommander
     {
         /// <summary>Portée du feu à volonté (m) : au-delà de la portée de visée habituelle, comme un tir de harcèlement.</summary>
         public const float FireAtWillRange = 250f;
-        /// <summary>Demi-arc (°) du feu à volonté autour du front de la ligne.</summary>
-        public const float FireAtWillArc = 80f;
         /// <summary>Dernière cible du feu à volonté, pour le journal de débogage.</summary>
         public static string LastTarget = "";
         /// <summary>Dernière solution : un ennemi visé a été trouvé (carré, feu à volonté, lignes IA).</summary>

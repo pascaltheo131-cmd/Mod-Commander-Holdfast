@@ -70,6 +70,8 @@ namespace HoldfastCommander
             var hasTag = !string.IsNullOrEmpty(tag) && tag.Trim().Length > 0;
             if (hasTag || uniformId >= 1) command += " " + Quote(hasTag ? tag.Trim() : NoTag, MaxNameLength);
             if (uniformId >= 1) command += " " + ServerConsole.Id(uniformId);
+            // Pendant une autre commande, l'envoi serait reporté et l'id du bot jamais capturé (bot inconnu du mod).
+            if (ServerConsole.IsExecuting) { CmdLog.Warn("Bot : création refusée pendant une autre commande : " + command); return -1; }
 
             _capturing = true;
             _capturedId = -1;
@@ -285,7 +287,7 @@ namespace HoldfastCommander
         /// </summary>
         public static bool SwitchWeapon(int playerId, string weaponType)
         {
-            return Run("switchWeapon " + weaponType + " " + ServerConsole.Id(playerId));
+            return Run("switchWeapon " + weaponType + " " + ServerConsole.Id(playerId), false);
         }
 
         /// <summary>Met un objet en main (CarryableObjectType), par exemple l'instrument d'un musicien.</summary>

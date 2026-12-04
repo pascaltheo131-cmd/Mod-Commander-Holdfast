@@ -2371,9 +2371,10 @@ namespace HoldfastCommander
             if (DebugEnabled) TickCavalryDebug(now);
             if (!DebugEnabled || now < _nextDebug) return;
             _nextDebug = now + DebugInterval;
+            // Une fois par passage (avant : répété pour chaque ligne).
+            CmdLog.Info("Debug compteurs de la manche : " + DetourCount + " détours, " + GaveUpCount + " renoncements, " + RescueCount + " replacés (chute).");
             foreach (var line in AllActiveLines())
             {
-                CmdLog.Info("Debug compteurs de la manche : " + DetourCount + " détours, " + GaveUpCount + " renoncements, " + RescueCount + " replacés (chute).");
                 CmdLog.Info("Debug ligne de " + line.Owner.Name + " : " + Line.ModeName(line.Mode) + ", ancre " + ServerConsole.Num(line.Anchor.x)
                             + "," + ServerConsole.Num(line.Anchor.z) + " cap " + ServerConsole.Num(line.Yaw) + (line.IsMoving ? ", en mouvement" : "")
                             + ", " + line.Count + " bots" + ProgressText(line) + ".");
@@ -2821,8 +2822,6 @@ namespace HoldfastCommander
 
         // ---- Outils --------------------------------------------------------------------------
 
-        /// <summary>Joueur ennemi vivant le plus proche dans radius (bots ennemis compris), ou -1.</summary>
-        /// <summary>Bot du mod derrière cet id de joueur, ou null.</summary>
         /// <summary>Cheval tué : son cavalier bot passe à pied.</summary>
         public static void OnHorseKilled(int vehicleId)
         {
@@ -2831,8 +2830,10 @@ namespace HoldfastCommander
                 if (bot.VehicleId == vehicleId) { bot.LoseHorse("tué"); return; }
         }
 
+        /// <summary>Bot du mod derrière cet id de joueur, ou null.</summary>
         public static Bot GetBot(int playerId) => BotsByPlayer.TryGetValue(playerId, out var bot) ? bot : null;
 
+        /// <summary>Joueur ennemi vivant le plus proche dans radius (bots ennemis compris), ou -1.</summary>
         public static int NearestEnemy(int faction, Vector3 position, float radius)
         {
             var best = -1;
@@ -2870,32 +2871,6 @@ namespace HoldfastCommander
                 if (sq > r * r) continue;
                 if (Mathf.Abs(Mathf.DeltaAngle(faceYaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg)) > halfArc) continue;
                 bestSq = sq;
-                best = p.Id;
-            }
-            return best;
-        }
-
-        /// <summary>
-        /// Feu à volonté : ennemi vivant le plus en face (le plus petit écart de côté par rapport à l'axe du bot), devant lui,
-        /// dans l'arc ±halfArc et à moins de range, ou -1.
-        /// </summary>
-        public static int MostInFront(int faction, Vector3 position, float faceYaw, float halfArc, float range)
-        {
-            var best = -1;
-            var bestSide = float.MaxValue;
-            var forward = Formation.Forward(faceYaw);
-            var right = Formation.Right(faceYaw);
-            foreach (var p in Players.All)
-            {
-                if (!p.Alive || p.Faction == GameIds.FactionCountry.None || p.Faction == faction) continue;
-                if (!p.TryGetPosition(out var pos)) continue;
-                var d = Line.Flat(pos - position);
-                var ahead = Vector3.Dot(d, forward);
-                if (ahead <= 1f || d.sqrMagnitude > range * range) continue;
-                if (Mathf.Abs(Mathf.DeltaAngle(faceYaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg)) > halfArc) continue;
-                var side = Mathf.Abs(Vector3.Dot(d, right));
-                if (side >= bestSide) continue;
-                bestSide = side;
                 best = p.Id;
             }
             return best;

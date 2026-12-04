@@ -30,10 +30,19 @@ namespace HoldfastCommander
         /// </summary>
         public static bool Execute(string command, string label, bool warnOnFailure = true)
         {
+            if (Methods != null && IsExecuting)
+            {
+                // Appel réentrant (le jeu rappelle les mods au milieu d'une commande, ex. réapparition pendant un revive) :
+                // reportée juste après la commande en cours et tenue pour envoyée (z76 ; avant, perdue). Seulement ici, où
+                // l'appelant n'attend pas la réponse du jeu. File bornée : pas de boucle sans fin.
+                if (Deferred.Count < MaxDeferred) { Deferred.Enqueue((command, label, warnOnFailure)); return true; }
+                CmdLog.Warn(label + " : commande réentrante ignorée (file pleine)");
+                return false;
+            }
             return Execute(command, label, warnOnFailure, out _);
         }
 
-        /// <summary>Comme Execute, avec le texte renvoyé par le jeu (vide en cas d'erreur).</summary>
+        /// <summary>Comme Execute, avec le texte renvoyé par le jeu (vide en cas d'erreur). Jamais reportée : refusée pendant une autre commande.</summary>
         public static bool Execute(string command, string label, bool warnOnFailure, out string result)
         {
             result = "";
@@ -44,10 +53,24 @@ namespace HoldfastCommander
             }
             if (IsExecuting)
             {
-                // Appel réentrant (un mod qui réagit à OnConsoleCommand par une commande) : refusé, pour éviter une boucle.
                 CmdLog.Warn(label + " : commande réentrante ignorée");
                 return false;
             }
+            var ok = Run(command, label, warnOnFailure, out result);
+            for (var i = 0; i < MaxDeferred && Deferred.Count > 0; i++)
+            {
+                var d = Deferred.Dequeue();
+                Execute(d.command, d.label, d.warn, out _);
+            }
+            return ok;
+        }
+
+        private const int MaxDeferred = 32;
+        private static readonly Queue<(string command, string label, bool warn)> Deferred = new Queue<(string, string, bool)>();
+
+        private static bool Run(string command, string label, bool warnOnFailure, out string result)
+        {
+            result = "";
             IsExecuting = true;
             try
             {
