@@ -80,6 +80,7 @@ namespace HoldfastCommander
                 LineManager.Clear("nouvelle manche", false);
                 ArtyProbe.Clear();
                 NavalProbe.Clear();
+                Naval.Clear();
                 // Échauffement fixé tout de suite (avant les lignes IA et le plafond) ; le nom comparé est celui du journal
                 // « Manche … sur <carte> » (nom final, après repli d'un ancien nom de rotation).
                 CommanderConfig.LastMapName = mapName;
@@ -439,6 +440,7 @@ namespace HoldfastCommander
                     nextActivationStateTransitionIndex);
                 NavalProbe.Interaction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
                     nextActivationStateTransitionIndex);
+                Naval.OnInteraction(interactableObjectId, interactableObject);
                 Battery.OnInteraction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
                     nextActivationStateTransitionIndex, Clock.Now);
             });
@@ -485,11 +487,17 @@ namespace HoldfastCommander
         {
             if (!Active) return;
             CmdLog.Info("Navire " + shipId + " apparu : " + shipType + " " + shipfaction + ".");
-            Guard("OnShipSpawned", () => NavalProbe.DumpShip(shipId, shipObject));
+            Guard("OnShipSpawned", () =>
+            {
+                NavalProbe.DumpShip(shipId, shipObject);
+                Naval.OnShipSpawned(shipId, shipObject, (int)shipfaction, (int)shipType);
+            });
         }
         public void OnShipDamaged(int shipId, int oldHp, int newHp)
         {
-            if (Active) CmdLog.Info("Navire " + shipId + " endommagé : " + oldHp + " -> " + newHp + " PV.");
+            if (!Active) return;
+            CmdLog.Info("Navire " + shipId + " endommagé : " + oldHp + " -> " + newHp + " PV.");
+            Guard("OnShipDamaged", () => Naval.OnShipDamaged(shipId, oldHp, newHp));
         }
         public void OnStartSpectate(int playerId, int spectatedPlayerId) { }
         public void OnStopSpectate(int playerId, int spectatedPlayerId) { }
