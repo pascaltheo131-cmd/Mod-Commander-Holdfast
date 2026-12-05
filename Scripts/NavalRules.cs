@@ -64,6 +64,12 @@ namespace HoldfastCommander
             return ready && !human && enemyInArc && (mode == FireMode.AtWill || (mode == FireMode.Volley && volleyShot));
         }
 
+        // Durée de frappe : 1 s par 10 PV perdus, au plus 30 s (spec z79 (d)).
+        public static float StrikeSeconds(int hpLost)
+        {
+            return Mathf.Clamp(hpLost / 10f, 0f, 30f);
+        }
+
         // Équipage = canonniers + réparateurs + capitaine.
         public static int CrewSize(int cannons, int repairers)
         {

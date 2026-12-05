@@ -78,7 +78,7 @@ namespace HoldfastCommander
 
         // Poste du rôle sans autre bot vivant à moins de 1 m : canonnier 1 m en retrait de l'affût, réparateur sur son point,
         // musicien à 1,5 m sur le côté de la barre (pas sur le capitaine). Faux si le navire n'a pas de poste pour ce rôle.
-        private static bool TryPost(Ship s, Bot b, out Vector3 post)
+        public static bool TryPost(Ship s, Bot b, out Vector3 post)
         {
             post = Vector3.zero;
             var spots = new System.Collections.Generic.List<Vector3>();
@@ -112,6 +112,7 @@ namespace HoldfastCommander
                 if (!HasCrew(s)) continue;
                 TickRespawn(s, now);
                 TickGunners(s, now);
+                TickRepairers(s, now);
                 TickBind(s, now);
             }
         }
@@ -218,6 +219,15 @@ namespace HoldfastCommander
                 }
             }
             if (s.FireMode == FireMode.Volley && !volley) s.FireMode = FireMode.Hold;
+        }
+
+        // Un réparateur vivant porte toujours une tâche de réparation ; les parties dont le preneur est mort redeviennent libres.
+        private static void TickRepairers(Ship s, float now)
+        {
+            foreach (var j in s.Repairs) if (j.Taker != null && !j.Taker.Alive) j.Taker = null;
+            foreach (var b in s.Crew.Bots)
+                if (b.NavalRole == NavalRole.Repairer && b.Alive && b.PlayerId >= 0 && !(b.Movement is NavalRepairTask))
+                    b.SetMovement(new NavalRepairTask(s), now);
         }
 
         private static bool IsAssigned(Ship s, Bot b)

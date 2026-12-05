@@ -130,4 +130,104 @@ namespace HoldfastCommander
             return false;
         }
     }
+
+    /// <summary>
+    /// Réparateur : attend à son poste, prend la partie abîmée la plus proche non prise (file du navire), marche à ≤ 1 m
+    /// (recalé par téléportation après 10 s), frappe au marteau 1 s par 10 PV perdus (plafond 30 s), puis revient au poste.
+    /// Ne frappe jamais de plus loin ; envoie toujours « fin de frappe » à l'arrêt.
+    /// </summary>
+    public class NavalRepairTask : BotTask
+    {
+        public override string Name => "réparateur";
+
+        private const float InRange = 1f;
+        private const float TeleportAfter = 10f;
+        private const float EquipDelay = 1f;
+
+        private readonly Ship _ship;
+        private RepairJob _job;
+        private bool _hammer, _striking;
+        private float _walkSince = -1f, _strikeAt = -1f, _startedAt;
+        private Vector3 _post;
+        private bool _hasPost;
+
+        public NavalRepairTask(Ship ship) { _ship = ship; }
+
+        public override void Stop(Bot bot)
+        {
+            EndStrike(bot);
+            if (_job != null) _job.Taker = null; // reste en file : un autre la prendra
+            _job = null;
+        }
+
+        private void EndStrike(Bot bot)
+        {
+            if (!_striking) return;
+            _striking = false;
+            if (bot.PlayerId >= 0) BotCommands.MeleeStrikeHigh(bot.PlayerId, false);
+        }
+
+        public override bool Tick(Bot bot, float now)
+        {
+            if (!bot.TryGetPosition(out var pos)) return false;
+            if (_job != null && ((!_job.Hull && _job.Part == null) || !_ship.Repairs.Contains(_job)))
+            {
+                EndStrike(bot);
+                _job = null;
+            }
+            if (_job == null)
+            {
+                _job = Naval.TakeRepair(_ship, bot, pos);
+                _hammer = false;
+                _strikeAt = -1f;
+                _walkSince = -1f;
+            }
+            if (_job == null) { GoHome(bot, pos); return false; }
+
+            var work = Naval.RepairWorkPosition(_ship, _job, pos, out var yaw);
+            if (Line.Flat(work - pos).magnitude > InRange)
+            {
+                EndStrike(bot); // jamais de frappe de loin
+                if (_walkSince < 0f) _walkSince = now;
+                else if (now - _walkSince >= TeleportAfter)
+                {
+                    ServerConsole.TeleportToPosition(bot.PlayerId, work + Vector3.up * 0.5f);
+                    _walkSince = now;
+                }
+                bot.Steer(work, yaw, false, 0.5f);
+                return false;
+            }
+            _walkSince = -1f;
+            bot.Steer(work, yaw, false, 0.5f);
+            if (!_hammer)
+            {
+                BotCommands.SwitchWeapon(bot.PlayerId, "ConstructingHammer");
+                _hammer = true;
+                _strikeAt = now + EquipDelay;
+                return false;
+            }
+            if (!_striking)
+            {
+                if (now < _strikeAt) return false;
+                BotCommands.MeleeStrikeHigh(bot.PlayerId, true);
+                _striking = true;
+                _startedAt = now;
+                return false;
+            }
+            // Les nouvelles pertes sur la partie rallongent la réparation en cours.
+            if (now - _startedAt >= NavalRules.StrikeSeconds(_job.HpLost))
+            {
+                EndStrike(bot);
+                _ship.Repairs.Remove(_job);
+                _job = null;
+            }
+            return false;
+        }
+
+        private void GoHome(Bot bot, Vector3 pos)
+        {
+            if (!_hasPost) _hasPost = NavalCrew.TryPost(_ship, bot, out _post);
+            if (_hasPost && Line.Flat(_post - pos).magnitude > 0.5f) bot.Steer(_post, 0f, false, 0.5f, true);
+        }
+    }
 }

@@ -429,7 +429,11 @@ namespace HoldfastCommander
         public void OnDamageableObjectDamaged(GameObject damageableObject, int damageableObjectId, int shipId, int oldHp, int newHp)
         {
             if (!Active) return;
-            Guard("OnDamageableObjectDamaged", () => NavalProbe.Damaged(damageableObject, damageableObjectId, shipId, oldHp, newHp));
+            Guard("OnDamageableObjectDamaged", () =>
+            {
+                NavalProbe.Damaged(damageableObject, damageableObjectId, shipId, oldHp, newHp);
+                Naval.OnPartDamaged(damageableObject, damageableObjectId, shipId, oldHp, newHp);
+            });
         }
         public void OnInteractableObjectInteraction(int playerId, int interactableObjectId, GameObject interactableObject,
             InteractionActivationType interactionActivationType, int nextActivationStateTransitionIndex)

@@ -16,6 +16,16 @@ namespace HoldfastCommander
         public Vector3 Axis { get { return Body != null ? Body.forward : Vector3.zero; } }
     }
 
+    // Partie abîmée à réparer : PV perdus cumulés ; Hull = coque (réparée aux points de réparation), sinon Part (sa position).
+    public class RepairJob
+    {
+        public int Key;                 // damageableObjectId, -1 = coque
+        public bool Hull;
+        public int HpLost;
+        public Transform Part;
+        public Bot Taker;
+    }
+
     public class Ship
     {
         public int Id;
@@ -37,6 +47,7 @@ namespace HoldfastCommander
         public List<Transform> GunSpots = new List<Transform>();
         public List<Transform> RepairSpots = new List<Transform>();
         public Transform Wheel;
+        public readonly List<RepairJob> Repairs = new List<RepairJob>();
     }
 
     /// <summary>Registre des navires, canons et PV (spec équipage navale). Inerte si !CommanderConfig.Naval.</summary>
@@ -87,7 +98,63 @@ namespace HoldfastCommander
             Ship s;
             if (!Ships.TryGetValue(id, out s)) return;
             s.Hp = newHp;
+            if (newHp < oldHp && newHp > 0) AddLoss(s, -1, null, oldHp - newHp);
             if (newHp <= 0) Sink(s);
+        }
+
+        // Pièce abîmée (hors coque : OnShipDamaged la couvre).
+        public static void OnPartDamaged(GameObject part, int partId, int shipId, int oldHp, int newHp)
+        {
+            if (!CommanderConfig.Naval || part == null || newHp >= oldHp) return;
+            Ship s;
+            if (!Ships.TryGetValue(shipId, out s) || part == s.Body) return;
+            AddLoss(s, partId, part.transform, oldHp - newHp);
+        }
+
+        private static void AddLoss(Ship s, int key, Transform part, int lost)
+        {
+            if (s.Crew == null) return; // pas d'équipage : rien à réparer
+            foreach (var j in s.Repairs)
+                if (j.Key == key) { j.HpLost += lost; return; }
+            s.Repairs.Add(new RepairJob { Key = key, Hull = key < 0, Part = part, HpLost = lost });
+        }
+
+        // Plus proche partie en file sans réparateur vivant ; la marque prise par bot. Null si aucune.
+        public static RepairJob TakeRepair(Ship s, Bot bot, Vector3 from)
+        {
+            RepairJob best = null;
+            var bestD = float.MaxValue;
+            foreach (var j in s.Repairs)
+            {
+                if (j.Taker != null && j.Taker != bot && j.Taker.Alive && j.Taker.Movement is NavalRepairTask) continue;
+                if (!j.Hull && j.Part == null) continue;
+                var d = (RepairWorkPosition(s, j, from, out _) - from).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = j; }
+            }
+            if (best != null) best.Taker = bot;
+            return best;
+        }
+
+        // Position de travail : coque = point de réparation le plus proche de from (face vers l'extérieur) ; sinon la partie, 1 m vers le centre du navire.
+        public static Vector3 RepairWorkPosition(Ship s, RepairJob j, Vector3 from, out float yaw)
+        {
+            var centre = s.Body != null ? s.Body.transform.position : Vector3.zero;
+            yaw = 0f;
+            if (j.Hull)
+            {
+                Transform best = null;
+                foreach (var t in s.RepairSpots)
+                    if (t != null && (best == null || (t.position - from).sqrMagnitude < (best.position - from).sqrMagnitude)) best = t;
+                if (best == null) return centre + Vector3.up * 2f;
+                var o = Line.Flat(best.position - centre);
+                yaw = Mathf.Atan2(o.x, o.z) * Mathf.Rad2Deg;
+                return best.position + Vector3.up * 0.5f;
+            }
+            var target = j.Part.position;
+            var step = Line.Flat(centre - target);
+            step = step.sqrMagnitude > 0.01f ? step.normalized : Vector3.zero;
+            yaw = Mathf.Atan2(-step.x, -step.z) * Mathf.Rad2Deg; // face à la partie
+            return target + step;
         }
 
         public static void Sink(Ship s)
@@ -95,6 +162,7 @@ namespace HoldfastCommander
             CmdLog.Info("[NAV] Navire " + s.Id + " coulé.");
             // Retiré d'abord : un abonné qui lève une exception ne laisse pas un navire coulé enregistré.
             Ships.Remove(s.Id);
+            s.Repairs.Clear();
             if (OnSunk != null) OnSunk(s);
             s.Crew = null;
         }
