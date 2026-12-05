@@ -212,6 +212,7 @@ namespace HoldfastCommander
             p.HasPacket = false;
             p.HasAim = false;
             Guard("OnPlayerSpawned", () => LineManager.OnPlayerSpawned(p, Clock.Now));
+            Guard("OnPlayerSpawned", () => NavalCrew.OnPlayerSpawned(p, Clock.Now));
             Guard("OnPlayerSpawned", () => CavalryRules.OnPlayerSpawned(p));
             Guard("OnPlayerSpawned", () => RaiseRules.OnPlayerSpawned(p));
         }

@@ -127,6 +127,8 @@ namespace HoldfastCommander
         }
 
         public bool IsLineSoldier => Role == BotRole.Line;
+        /// <summary>Rôle dans un équipage naval (seulement pour une ligne IsNaval).</summary>
+        public NavalRole NavalRole;
         /// <summary>Fantassin : mousquet de départ (première arme vue), repris en main s'il le perd (bousculé par un cheval…).</summary>
         public string Musket;
         /// <summary>Feu à volonté : cap de la cible tenu pendant la mise en joue (NaN sinon) ; la tâche de place ne le remplace pas.</summary>

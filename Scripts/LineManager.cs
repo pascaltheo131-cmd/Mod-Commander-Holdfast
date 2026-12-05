@@ -194,6 +194,7 @@ namespace HoldfastCommander
             {
                 Reinforcement = bot.Reinforcement,
                 Attempts = bot.Attempts + 1,
+                NavalRole = bot.NavalRole,
             };
             line.Add(again);
             RelaunchQueue.Enqueue(again);
@@ -332,6 +333,34 @@ namespace HoldfastCommander
             CmdLog.Info(gunner + " reçoit " + newCannoneers + " servants de pièce et " + newSappers + " sapeur ; total " + TotalBots + "/" + Cap + ".");
             return newCannoneers + " servants" + (newSappers > 0 ? " et un sapeur" : "")
                    + " arrivent. Lâchez le canon après chaque tir : ils rechargent, vous visez et tirez. Poussez-le : ils vous aident et rapprochent la caisse.";
+        }
+
+        /// <summary>
+        /// Équipage d'un navire (NavalCrew) : propriétaire sans joueur (clé NavalCrew.OwnerKey), enregistré pour être tické, ligne
+        /// immobile ; gunners canonniers, repairers réparateurs et un musicien, sous le plafond de bots. null si aucune place.
+        /// </summary>
+        public static Line RaiseNavalCrew(Ship ship, PlayerInfo captain, int gunners, int repairers)
+        {
+            var n = Mathf.Min(gunners + repairers + 1, Cap - PlayerBots());
+            if (n <= 0) return null;
+            var c = new Commander(NavalCrew.OwnerKey(ship.Id));
+            Commanders[c.PlayerId] = c;
+            c.Line = new Line(c, captain.Faction) { IsNaval = true, Ship = ship, Ranks = 1, Mode = LineMode.Halted };
+            MakeRoomForPlayers(n, Clock.Now);
+            for (var i = 0; i < n; i++)
+                if (!NavalCrew.Missing(c.Line, gunners, repairers, out var role) || !AddNavalBot(c.Line, role)) break;
+            return c.Line;
+        }
+
+        /// <summary>Met en file un bot d'équipage naval de ce rôle, si le plafond de bots le permet.</summary>
+        public static bool AddNavalBot(Line line, NavalRole role)
+        {
+            if (Cap - PlayerBots() <= 0) return false;
+            var cls = role == NavalRole.Musician ? GameIds.PlayerClass.Musician : GameIds.PlayerClass.NavalSailor;
+            var bot = new Bot(line, BotRole.Line, cls, -1) { NavalRole = role };
+            line.Add(bot);
+            Enqueue(bot);
+            return true;
         }
 
         public static string Raise(PlayerInfo officer, int count, int playerClass, int uniform, string namePrefix = null, bool skirmish = false)
@@ -474,7 +503,7 @@ namespace HoldfastCommander
         public static void OnPlayerSpawned(PlayerInfo p, float now)
         {
             // Officier qui réapparaît dans une autre classe ou une autre faction alors qu'il a une ligne : il la perd.
-            if (TryGetCommander(p.Id, out var c) && c.HasLine && !c.IsAi
+            if (TryGetCommander(p.Id, out var c) && c.HasLine && !c.IsAi && !c.Line.IsNaval
                 && ((c.Line.IsCrew ? p.Class != GameIds.PlayerClass.Cannoneer : !GameIds.CanLead(p.Class)) || p.Faction != c.Line.Faction))
                 OfficerLost(c, true, now);
 
@@ -503,7 +532,7 @@ namespace HoldfastCommander
             var wrongSection = CommanderConfig.SpawnSection > 0 && p.SpawnSection != CommanderConfig.SpawnSection
                                && !bot.Successor && bot.Role != BotRole.Officer
                                // Infanterie et cavalerie ; les servants de pièce gardent les sections d'artillerie.
-                               && !line.IsCrew;
+                               && !line.IsCrew && !line.IsNaval;
             if (wrongSection && p.Class == bot.Class)
             {
                 if (bot.Attempts < MaxSectionAttempts)
@@ -610,6 +639,7 @@ namespace HoldfastCommander
             }
             line.OnBotReady(bot, now);
             if (line.Owner.IsAi) AiDirector.OnBotSpawned(bot, now);
+            if (line.IsNaval) NavalCrew.OnBotSpawned(bot, now);
         }
 
         /// <summary>
@@ -1143,7 +1173,7 @@ namespace HoldfastCommander
             Morale.OnHit(bot.Line, now);
             // Ennemi au contact au moment du coup : attaque au corps à corps, la ligne se défend.
             // Pas pendant une charge de sa propre ligne : elle est déjà en mêlée sur son ordre.
-            if (bot.Line.Mode != LineMode.Charge && bot.TryGetPosition(out var pos) && NearestEnemy(bot.Line.Faction, pos, MeleeContact) >= 0)
+            if (bot.Line.Mode != LineMode.Charge && !bot.Line.IsNaval && bot.TryGetPosition(out var pos) && NearestEnemy(bot.Line.Faction, pos, MeleeContact) >= 0)
                 bot.Line.DefendMelee(pos, now);
         }
 
@@ -1222,7 +1252,8 @@ namespace HoldfastCommander
         private static void OfficerLost(Commander c, bool died, float now)
         {
             var line = c.Line;
-            if (line == null) return;
+            // Équipage naval : son propriétaire n'est pas un joueur, rien à attendre ni à disperser.
+            if (line == null || line.IsNaval) return;
             var reason = died ? "tombé" : "parti";
             // Escadron et servants d'un joueur mort : ils l'attendent sur place (demande de l'utilisateur) ; il les retrouve
             // en réapparaissant dans la même arme (OnLeaderRespawned). Sans retour dans le délai : dispersion puis retrait.
@@ -1507,7 +1538,7 @@ namespace HoldfastCommander
                     continue;
                 }
                 // Ligne d'infanterie d'un joueur mort : porte-drapeau tombé à son tour → dispersion puis slay, sans attendre.
-                if (!line.Owner.IsAi && !line.IsCrew && !line.IsCavalry && FlagBearerAlive(line) == null)
+                if (!line.Owner.IsAi && !line.IsCrew && !line.IsNaval && !line.IsCavalry && FlagBearerAlive(line) == null)
                 {
                     PendingRevives.Remove(line.Owner.PlayerId);
                     line.SlayAfterDisperse = true;
@@ -1575,7 +1606,7 @@ namespace HoldfastCommander
             foreach (var l in AllActiveLines()) MoraleScratch.Add(l);
             foreach (var line in MoraleScratch)
             {
-                if (line.Ended || line.Mode == LineMode.Dispersing) continue;
+                if (line.Ended || line.Mode == LineMode.Dispersing || line.IsNaval) continue;
                 Morale.Tick(line, now, dt);
                 if (line.Morale <= 0f)
                 {
@@ -1811,7 +1842,7 @@ namespace HoldfastCommander
             if (bot.PlayerId < 0) return;
             // Bots des lignes IA : toujours retirés par kick (sinon leurs morts resteraient connectés vague après vague,
             // et occuperaient les places de section et de classe du camp).
-            if (force || CommanderConfig.KickDead || bot.Line.Owner.IsAi)
+            if (force || CommanderConfig.KickDead || bot.Line.Owner.IsAi || bot.Line.IsNaval)
             {
                 foreach (var k in KickQueue) if (k == bot) return;
                 // Pas de doublon : un slay rappelle OnPlayerHurt puis OnPlayerKilledPlayer, qui pourraient retirer deux fois.
@@ -2265,7 +2296,7 @@ namespace HoldfastCommander
             // Fantassin qui a perdu son mousquet en main (renversé par un cheval…) : il le reprend, 5 essais au plus.
             foreach (var bot in BotScratch)
             {
-                if (!bot.IsLineSoldier || !bot.Alive || bot.CarryingBox || bot.Line.IsCrew || bot.Musket == null || bot.MusketNextTry < 0f || now < bot.MusketNextTry) continue;
+                if (!bot.IsLineSoldier || !bot.Alive || bot.CarryingBox || bot.Line.IsCrew || bot.Line.IsNaval || bot.Musket == null || bot.MusketNextTry < 0f || now < bot.MusketNextTry) continue;
                 if (bot.MusketAttempts >= 5)
                 {
                     bot.MusketNextTry = -1f;
@@ -2560,7 +2591,7 @@ namespace HoldfastCommander
                 DropBot(b, now);
                 n++;
             }
-            CmdLog.Info("Fin de la ligne IA " + GameIds.FactionName(line.Faction) + " (" + reason + ") : " + n + " bots à retirer.");
+            CmdLog.Info((line.IsNaval ? "Fin de l'équipage naval " : "Fin de la ligne IA ") + GameIds.FactionName(line.Faction) + " (" + reason + ") : " + n + " bots à retirer.");
         }
 
         // ---- Boucle --------------------------------------------------------------------------

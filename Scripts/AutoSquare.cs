@@ -129,7 +129,7 @@ namespace HoldfastCommander
 
         private static bool Eligible(Line line)
         {
-            if (line.Ended || line.Count == 0 || line.IsCavalry || line.Mounted || line.IsCrew || line.Skirmishers) return false;
+            if (line.Ended || line.Count == 0 || line.IsCavalry || line.Mounted || line.IsCrew || line.IsNaval || line.Skirmishers) return false;
             if (line.Mode == LineMode.Square || line.Mode == LineMode.Charge || line.Mode == LineMode.Dispersing) return false;
             if (line.Morale <= 0f || !EnabledFor(line)) return false;
             foreach (var b in line.Bots) if (b.Movement is MeleeDefendTask) return false;

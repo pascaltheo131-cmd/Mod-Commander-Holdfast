@@ -23,6 +23,13 @@ namespace HoldfastCommander
         public int Hp = -1;             // -1 = inconnu
         public Line Crew;
         public List<NavalCannon> Cannons = new List<NavalCannon>();
+        // Équipage (NavalCrew) : dernier capitaine humain vu à bord, manque constaté depuis, repérage des canons.
+        public int CaptainId = -1;
+        public float ShortSince = -1f;
+        public float BindStart = -1f;
+        public float NextBindAt;
+        public int BindIndex;
+        public bool BindDone;
     }
 
     /// <summary>Registre des navires, canons et PV (spec équipage navale). Inerte si !CommanderConfig.Naval.</summary>
@@ -30,7 +37,7 @@ namespace HoldfastCommander
     {
         public static readonly Dictionary<int, Ship> Ships = new Dictionary<int, Ship>();
         // Appelé quand un navire coule (Task 4 : retire l'équipage).
-        public static Action<Ship> OnSunk;
+        public static Action<Ship> OnSunk = NavalCrew.Remove;
 
         // Ids d'objets des canons, fixés par type de navire (sondage z79). Schooner8Gun = ShipType 2.
         private static int[] CannonIds(int type)
@@ -38,13 +45,19 @@ namespace HoldfastCommander
             return type == 2 ? new[] { 3, 4, 6, 8, 20, 21, 22, 23 } : new int[0];
         }
 
-        public static void Clear() { Ships.Clear(); }
+        public static void Clear()
+        {
+            foreach (var s in Ships.Values) NavalCrew.Remove(s, "fin de manche");
+            Ships.Clear();
+        }
 
         public static void OnShipSpawned(int id, GameObject body, int faction, int type)
         {
             if (!CommanderConfig.Naval) return;
             var s = new Ship { Id = id, Body = body, Faction = faction, Type = type };
             foreach (var oid in CannonIds(type)) s.Cannons.Add(new NavalCannon { ObjectId = oid });
+            Ship old;
+            if (Ships.TryGetValue(id, out old)) NavalCrew.Remove(old, "navire remplacé");
             Ships[id] = s;
             CmdLog.Info("[NAV] Navire " + id + " " + type + " " + faction + " : " + s.Cannons.Count + " canons attendus.");
         }
@@ -61,9 +74,10 @@ namespace HoldfastCommander
         public static void Sink(Ship s)
         {
             CmdLog.Info("[NAV] Navire " + s.Id + " coulé.");
-            s.Crew = null;
-            if (OnSunk != null) OnSunk(s);
+            // Retiré d'abord : un abonné qui lève une exception ne laisse pas un navire coulé enregistré.
             Ships.Remove(s.Id);
+            if (OnSunk != null) OnSunk(s);
+            s.Crew = null;
         }
 
         // Lie le canon touché par une interaction : le navire dont le corps est ancêtre de obj.

@@ -232,6 +232,9 @@ namespace HoldfastCommander
         public bool IsCavalry;
         /// <summary>Servants de pièce d'un joueur artilleur (Battery, ArtyTasks) : pas d'ordres de ligne, chacun sert le canon.</summary>
         public bool IsCrew;
+        /// <summary>Équipage d'un navire (NavalCrew) : pas d'officier joueur ni d'ordres de ligne, tâches posées par NavalCrew.</summary>
+        public bool IsNaval;
+        public Ship Ship;
         /// <summary>Cavaliers descendus de cheval (charge générale) : ils se battent à pied, au sabre.</summary>
         public bool Dismounted;
         public bool Mounted => IsCavalry && !Dismounted;
@@ -1046,6 +1049,12 @@ namespace HoldfastCommander
             if (IsCrew && Mode != LineMode.Dispersing)
             {
                 if (!(bot.Movement is CrewTask)) bot.SetMovement(ArtyTasks.Create(CrewRole.None), now);
+                return;
+            }
+            // Équipage naval : garde la tâche posée par NavalCrew ; à défaut, immobile.
+            if (IsNaval && Mode != LineMode.Dispersing)
+            {
+                if (bot.Movement == null) bot.SetMovement(new StandStillTask(), now);
                 return;
             }
             switch (Mode)

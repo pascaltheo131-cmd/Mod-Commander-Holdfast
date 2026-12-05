@@ -183,6 +183,10 @@ namespace HoldfastCommander
         public static bool Interact(int playerId, int objectId, int activation, int transition) =>
             Run("interactableObject " + ServerConsole.Id(playerId) + " " + objectId + " -1 " + activation + " " + transition, false);
 
+        /// <summary>Action d'un bot sur un objet d'un navire (canon de bord : 4 0 = quitter, sert à repérer le canon).</summary>
+        public static bool InteractShip(int playerId, int objectId, int shipId, int activation, int transition) =>
+            Run("interactableObject " + ServerConsole.Id(playerId) + " " + objectId + " " + shipId + " " + activation + " " + transition, false);
+
         /// <summary>Fait descendre de cheval (bot ou vrai joueur : à n'envoyer qu'avec un id voulu).</summary>
         public static bool Dismount(int playerId) => Run("dismountVehicle " + ServerConsole.Id(playerId), false);
 

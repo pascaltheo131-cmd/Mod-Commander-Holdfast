@@ -48,5 +48,15 @@ namespace HoldfastCommander
         {
             return now - diedAt >= delay;
         }
+
+        // Rôle qui manque à l'équipage (canonniers d'abord, puis réparateurs, puis le musicien) ; faux s'il est complet.
+        public static bool TryMissing(int gunners, int repairers, int musicians, int wantGunners, int wantRepairers, out NavalRole role)
+        {
+            role = gunners < wantGunners ? NavalRole.Gunner : repairers < wantRepairers ? NavalRole.Repairer : NavalRole.Musician;
+            return gunners < wantGunners || repairers < wantRepairers || musicians < 1;
+        }
     }
+
+    // Rôle d'un bot d'équipage naval (Bot.NavalRole, lu seulement pour une ligne IsNaval).
+    public enum NavalRole { Gunner, Repairer, Musician }
 }
