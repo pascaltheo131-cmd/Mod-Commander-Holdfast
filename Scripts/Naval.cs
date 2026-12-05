@@ -30,6 +30,10 @@ namespace HoldfastCommander
         public float NextBindAt;
         public int BindIndex;
         public bool BindDone;
+        // Postes sur le pont, repérés par nom à l'apparition : affûts des canons, points de réparation, barre.
+        public List<Transform> GunSpots = new List<Transform>();
+        public List<Transform> RepairSpots = new List<Transform>();
+        public Transform Wheel;
     }
 
     /// <summary>Registre des navires, canons et PV (spec équipage navale). Inerte si !CommanderConfig.Naval.</summary>
@@ -56,10 +60,22 @@ namespace HoldfastCommander
             if (!CommanderConfig.Naval) return;
             var s = new Ship { Id = id, Body = body, Faction = faction, Type = type };
             foreach (var oid in CannonIds(type)) s.Cannons.Add(new NavalCannon { ObjectId = oid });
+            if (body != null) FindSpots(s, body.transform);
             Ship old;
             if (Ships.TryGetValue(id, out old)) NavalCrew.Remove(old, "navire remplacé");
             Ships[id] = s;
-            CmdLog.Info("[NAV] Navire " + id + " " + type + " " + faction + " : " + s.Cannons.Count + " canons attendus.");
+            CmdLog.Info("[NAV] Navire " + id + " " + type + " " + faction + " : " + s.Cannons.Count + " canons attendus, postes : " + s.GunSpots.Count + " canons, " + s.RepairSpots.Count + " réparation, barre " + (s.Wheel != null ? "oui" : "non") + ".");
+        }
+
+        private static void FindSpots(Ship s, Transform root)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                var parent = t.parent != null ? t.parent.name : "";
+                if (parent == "Cannons" && t.name.StartsWith("Cannon_")) s.GunSpots.Add(t);
+                else if (parent == "Ship Hull Repair Spots") s.RepairSpots.Add(t);
+                else if (s.Wheel == null && t.name.StartsWith("CaptainsWheel")) s.Wheel = t;
+            }
         }
 
         public static void OnShipDamaged(int id, int oldHp, int newHp)

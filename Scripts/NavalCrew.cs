@@ -62,19 +62,46 @@ namespace HoldfastCommander
             CmdLog.Info("[NAV] Équipage du navire " + s.Id + " : " + g + " canonniers, " + r + " réparateurs, " + m + " musicien.");
         }
 
-        /// <summary>Bot d'équipage apparu (LineManager.OnPlayerSpawned) : téléporté une fois sur le capitaine, sinon sur le navire.</summary>
+        /// <summary>Bot d'équipage apparu (LineManager.OnPlayerSpawned) : téléporté une fois à un poste libre de son rôle sur le navire.</summary>
         public static void OnBotSpawned(Bot b, float now)
         {
             var s = b.Line.Ship;
             if (s == null || !Naval.Ships.ContainsKey(s.Id)) return;
-            var captain = Players.Get(s.CaptainId);
-            if (captain != null && captain.Alive && Naval.ShipOfPlayer(captain) == s) ServerConsole.TeleportToPlayer(b.PlayerId, captain.Id);
+            if (TryPost(s, b, out var post)) ServerConsole.TeleportToPosition(b.PlayerId, post);
             else if (s.Body != null) ServerConsole.TeleportToPosition(b.PlayerId, s.Body.transform.position + Vector3.up * 2f);
             if (s.BindStart < 0f && !s.BindDone)
             {
                 s.BindStart = now + BindDelay;
                 s.NextBindAt = s.BindStart;
             }
+        }
+
+        // Poste du rôle sans autre bot vivant à moins de 1 m : canonnier 1 m en retrait de l'affût, réparateur sur son point,
+        // musicien à 1,5 m sur le côté de la barre (pas sur le capitaine). Faux si le navire n'a pas de poste pour ce rôle.
+        private static bool TryPost(Ship s, Bot b, out Vector3 post)
+        {
+            post = Vector3.zero;
+            var spots = new System.Collections.Generic.List<Vector3>();
+            if (b.NavalRole == NavalRole.Gunner)
+                foreach (var t in s.GunSpots) if (t != null) spots.Add(t.position - t.forward * 1f + Vector3.up * 0.5f);
+            if (b.NavalRole == NavalRole.Repairer)
+                foreach (var t in s.RepairSpots) if (t != null) spots.Add(t.position + Vector3.up * 0.5f);
+            if (b.NavalRole == NavalRole.Musician && s.Wheel != null && s.Body != null)
+                spots.Add(s.Wheel.position + s.Body.transform.right * 1.5f + Vector3.up * 0.5f);
+            if (spots.Count == 0) return false;
+            // Départ au rang du bot dans son rôle (apparitions simultanées : positions pas encore à jour), puis premier libre.
+            var start = 0;
+            foreach (var o in b.Line.Bots) { if (o == b) break; if (o.NavalRole == b.NavalRole) start++; }
+            for (var k = 0; k < spots.Count; k++)
+            {
+                var p = spots[(start + k) % spots.Count];
+                var taken = false;
+                foreach (var o in b.Line.Bots)
+                    if (o != b && o.Alive && o.TryGetPosition(out var op) && (op - p).sqrMagnitude < 1f) { taken = true; break; }
+                if (!taken) { post = p; return true; }
+            }
+            post = spots[start % spots.Count]; // plus de bots que de postes
+            return true;
         }
 
         public static void Tick(float now)
