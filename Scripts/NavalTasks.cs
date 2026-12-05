@@ -59,7 +59,8 @@ namespace HoldfastCommander
             var post = _cannon.Body.position - axis * 1f;
             var dist = Line.Flat(post - pos).magnitude;
             var yaw = Mathf.Atan2(axis.x, axis.z) * Mathf.Rad2Deg;
-            if (dist > InRange)
+            // Manned mid-sequence : « tirer » et « quitter » partent sans condition de distance (le pont dérive).
+            if (!_manned && dist > InRange)
             {
                 if (_walkSince < 0f) _walkSince = now;
                 else if (now - _walkSince >= TeleportAfter)
@@ -71,7 +72,7 @@ namespace HoldfastCommander
                 return false;
             }
             _walkSince = -1f;
-            bot.Steer(post, yaw, false, 0.5f);
+            if (!_manned) bot.Steer(post, yaw, false, 0.5f);
 
             if (_cannon.HumanId >= 0)
             {
@@ -109,7 +110,18 @@ namespace HoldfastCommander
             else
             {
                 if (_i == 0) { _manned = true; BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrServe); }
-                else if (_i == 1) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrFire);
+                else if (_i == 1)
+                {
+                    // Recontrôle avant « feu » : cessez-le-feu ou cible sortie de l'arc pendant l'attente = on garde le boulet.
+                    if (_ship.FireMode == FireMode.Hold || !NavalCrew.EnemyInArc(_ship, _cannon))
+                    {
+                        Leave(bot);
+                        _seq = -1;
+                        _cannon.Ready = true;
+                        return false;
+                    }
+                    BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrFire);
+                }
                 else if (_i == 2) Leave(bot);
                 else { _seq = 0; _i = 0; _next = now; return false; }
             }

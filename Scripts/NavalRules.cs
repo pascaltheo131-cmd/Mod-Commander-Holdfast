@@ -38,6 +38,26 @@ namespace HoldfastCommander
             return best;
         }
 
+        // Tir dégagé : un ennemi dans l'arc et aucun navire allié dans l'arc plus près que l'ennemi le plus proche.
+        public static bool ClearShot(Vector3 muzzle, Vector3 axis, float arcDeg, float range, IList<Vector3> enemies, IList<Vector3> allies)
+        {
+            float best = float.MaxValue;
+            foreach (var e in enemies)
+                if (InArc(muzzle, axis, e, arcDeg, range)) best = Mathf.Min(best, Flat2(muzzle, e));
+            if (best == float.MaxValue) return false;
+            foreach (var a in allies)
+                if (InArc(muzzle, axis, a, arcDeg, range) && Flat2(muzzle, a) < best) return false;
+            return true;
+        }
+
+        private static float Flat2(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return x * x + z * z; }
+
+        // Ordres du menu capitaine traités par le mod naval (les autres que 20, 29, 30 sont sans effet en V1).
+        public static bool IsCaptainOrder(int order)
+        {
+            return order == 19 || order == 20 || order == 21 || order == 22 || order == 23 || order == 25 || order == 29 || order == 30;
+        }
+
         // Un canon tire s'il est prêt, sans humain, avec un ennemi dans l'arc, et soit à volonté soit en bordée demandée.
         public static bool WantsFire(FireMode mode, bool volleyShot, bool ready, bool human, bool enemyInArc)
         {

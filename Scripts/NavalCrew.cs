@@ -156,19 +156,19 @@ namespace HoldfastCommander
 
         // ---- Canonniers et ordres du capitaine ----
 
-        public static bool IsCaptainOrder(int order) =>
-            order == 19 || order == 20 || order == 21 || order == 22 || order == 23 || order == 25 || order == 29 || order == 30;
-
-        /// <summary>Un navire ennemi (n'importe quel type) est dans l'arc et à portée de ce canon.</summary>
+        /// <summary>Tir dégagé : un navire ennemi dans l'arc et à portée, sans navire allié plus près dans l'arc.</summary>
         public static bool EnemyInArc(Ship s, NavalCannon c)
         {
             if (c.Body == null) return false;
+            var enemies = new System.Collections.Generic.List<Vector3>();
+            var allies = new System.Collections.Generic.List<Vector3>();
             foreach (var o in Naval.Ships.Values)
             {
-                if (o == s || o.Body == null || !NavalRules.IsEnemy(s.Faction, o.Faction)) continue;
-                if (NavalRules.InArc(c.Body.position, c.Axis, o.Body.transform.position, CommanderConfig.NavalArc, CommanderConfig.NavalRange)) return true;
+                if (o == s || o.Body == null) continue;
+                if (NavalRules.IsEnemy(s.Faction, o.Faction)) enemies.Add(o.Body.transform.position);
+                else if (o.Faction == s.Faction) allies.Add(o.Body.transform.position);
             }
-            return false;
+            return NavalRules.ClearShot(c.Body.position, c.Axis, CommanderConfig.NavalArc, CommanderConfig.NavalRange, enemies, allies);
         }
 
         /// <summary>Ordre du menu capitaine (OnOfficerOrderStart). 20 = bordée, 29 = à volonté, 30 = cessez-le-feu ; les autres sans effet.</summary>

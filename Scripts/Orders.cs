@@ -36,7 +36,7 @@ namespace HoldfastCommander
         public static void OnOfficerOrder(int officerId, int order, Vector3 position, float yaw, float now)
         {
             // Ordres du capitaine de navire : jamais traités comme des ordres de ligne terrestre.
-            if (CommanderConfig.Naval && NavalCrew.IsCaptainOrder(order))
+            if (CommanderConfig.Naval && NavalRules.IsCaptainOrder(order))
             {
                 NavalCrew.OnCaptainOrder(officerId, order, now);
                 return;
