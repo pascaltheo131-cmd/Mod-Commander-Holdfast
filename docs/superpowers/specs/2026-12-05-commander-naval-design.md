@@ -48,6 +48,24 @@ capitaine (roue d'ordres native du jeu) font agir un **équipage de bots**. Les 
 - **Contrainte uMod** : pas d'accès direct aux types du jeu au-delà de l'API partagée et de la liste d'interdictions
   `ModToolsSecurityRestrictions` ; seule la compilation Unity valide.
 
+## Résultats du sondage (z79, 05/12/2026)
+- **(a) Canons ↔ ids** : goélette `Schooner8Gun`, ids d'objet des 8 canons = **3, 4, 6, 8, 20, 21, 22, 23** (mêmes ids d'une
+  goélette à l'autre ; id de navire = `shipId` de `OnShipSpawned`). Le chemin ne distingue pas les canons
+  (`Objects/Cannons/Cannon_4Pdr (Wheel Carriage) - Naval`, tous identiques). **Découverte à l'exécution prouvée** : un bot qui
+  envoie `interactableObject <bot> <id> <ship> 4 0` (quitter) sur un canon qu'il n'occupe pas déclenche
+  `OnInteractableObjectInteraction` avec le `GameObject` du canon : le mod relie ainsi chaque id à son transform (position, axe).
+  Autres ids : caisses `AmmoBox (4..11)` 12, 16 à 19, 24, 25 ; barre `CaptainsWheel_1` 41 (ne jamais lui envoyer « quitter »).
+- **(b) Axe de la bouche** : `transform.forward` du canon (vers l'extérieur du bord ; canons à x local ≈ ±3 m, tribord/bâbord).
+- **(c) Réparation** : 2 points `Objects/Ship Hull Repair Spots/Ship Hull Repair Spot` (x local ≈ 0, z ≈ +2,5 et −6,5, pont
+  inférieur) pour la coque `Objects/Hull_Group/Hull_Schooner` (1000 PV) ; flancs = `Objects/Hull_Group/Hull_Part1..12` (100 PV
+  chacun), signalés par `OnDamageableObjectDamaged` avec leur `GameObject`. Les canons ont aussi leurs PV (`RepairableObject`).
+- **(d) Arrêt de réparation** : **aucune remontée de PV n'est signalée** (ni `OnShipDamaged` ni `OnDamageableObjectDamaged`).
+  Critère retenu : le mod cumule les PV perdus par partie (pertes signalées) et frappe pendant une durée proportionnelle, à
+  calibrer en essai (départ : 1 s de frappe par 10 PV, plafonnée à 30 s) ; une nouvelle perte remet la partie en file.
+- **(e) Musicien** : un bot `Musician` apparaît bien en partie navale (sur un autre navire : la téléportation unique le ramène).
+- Navires d'office : la rotation de l'instance navale fait apparaître 1 frégate par camp (`ships_spawn Frigate50Gun …`) ;
+  frégates hors V1 (décision de l'utilisateur, plus tard).
+
 ## Approches considérées
 - **A. Étendre l'artillerie terrestre** (Battery/CrewTask) aux canons de navire. Réutilise marche, caisses, séquences rodées,
   mais tout y suppose la terre ferme (sol, caisses sur la carte, pièce déplacée) : des cas « si navire » partout, risque de
