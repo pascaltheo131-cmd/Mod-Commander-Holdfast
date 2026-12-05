@@ -1,0 +1,121 @@
+using UnityEngine;
+
+namespace HoldfastCommander
+{
+    /// <summary>
+    /// Canonnier d'un canon de navire (une tâche par canon, posée par NavalCrew). Marche jusqu'au poste (1 m derrière la pièce, côté
+    /// pont ; recalé par téléportation si > 1 m après 10 s), charge puis refoule (état Prêt), puis tire sur ordre du capitaine
+    /// quand un navire ennemi est dans l'arc, et quitte toujours la pièce après le tir. Rien tant qu'un humain tient le canon.
+    /// Commandes espacées de 5 s (le jeu ignore les plus rapprochées).
+    /// </summary>
+    public class NavalGunnerTask : BotTask
+    {
+        public override string Name => "canonnier";
+
+        private const float Step = 5f;       // délai entre deux commandes
+        private const float InRange = 1f;    // distance au poste pour agir (jamais plus de ~1,5 m)
+        private const float TeleportAfter = 10f;
+        private const int TrServe = 1, TrFire = 2, TrRam = 3, TrLoad = 4;
+
+        private readonly Ship _ship;
+        private readonly NavalCannon _cannon;
+        private int _seq;          // 0 = charger, 1 = tirer, -1 = prêt
+        private int _i;
+        private float _next;
+        private float _walkSince = -1f;
+        private bool _manned;      // « servir » envoyé, « quitter » pas encore
+
+        public NavalGunnerTask(Ship ship, NavalCannon cannon)
+        {
+            _ship = ship;
+            _cannon = cannon;
+        }
+
+        protected override void OnStart(Bot bot, float now)
+        {
+            _seq = 0;
+            _i = 0;
+            _next = now;
+            _cannon.Ready = false;
+        }
+
+        public override void Stop(Bot bot)
+        {
+            _cannon.Ready = false;
+            Leave(bot);
+        }
+
+        private void Leave(Bot bot)
+        {
+            if (!_manned) return;
+            _manned = false;
+            if (bot.Alive && bot.PlayerId >= 0) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 4, 0);
+        }
+
+        public override bool Tick(Bot bot, float now)
+        {
+            if (_cannon.Body == null || !bot.TryGetPosition(out var pos)) return false;
+            var axis = _cannon.Axis;
+            var post = _cannon.Body.position - axis * 1f;
+            var dist = Line.Flat(post - pos).magnitude;
+            var yaw = Mathf.Atan2(axis.x, axis.z) * Mathf.Rad2Deg;
+            if (dist > InRange)
+            {
+                if (_walkSince < 0f) _walkSince = now;
+                else if (now - _walkSince >= TeleportAfter)
+                {
+                    ServerConsole.TeleportToPosition(bot.PlayerId, post + Vector3.up * 0.5f);
+                    _walkSince = now;
+                }
+                bot.Steer(post, yaw, false, 0.5f);
+                return false;
+            }
+            _walkSince = -1f;
+            bot.Steer(post, yaw, false, 0.5f);
+
+            if (_cannon.HumanId >= 0)
+            {
+                var h = Players.Get(_cannon.HumanId);
+                if (h == null || !h.Alive) _cannon.HumanId = -1;
+            }
+            // Un humain tient le canon : le bot n'y touche pas (sauf pour quitter une séquence de tir déjà commencée).
+            if (_cannon.HumanId >= 0 && _seq != 1)
+            {
+                _cannon.Ready = false;
+                _seq = 0;
+                _i = 0;
+                _next = now + Step;
+                return false;
+            }
+            if (_seq == -1)
+            {
+                var enemy = NavalCrew.EnemyInArc(_ship, _cannon);
+                if (!enemy) _cannon.Fire = false; // la bordée ne vaut que pour l'ennemi vu à l'ordre
+                if (!NavalRules.WantsFire(_ship.FireMode, _cannon.Fire, true, _cannon.HumanId >= 0, enemy)) return false;
+                _cannon.Fire = false;
+                _cannon.Ready = false;
+                _seq = 1;
+                _i = 0;
+                _next = now;
+            }
+            if (now < _next) return false;
+            if (_seq == 0)
+            {
+                if (_i == 0) BotCommands.CarryItem(bot.PlayerId, "CannonBall", -1);
+                else if (_i == 1) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrLoad);
+                else if (_i == 2) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrRam);
+                else { _seq = -1; _cannon.Ready = true; return false; }
+            }
+            else
+            {
+                if (_i == 0) { _manned = true; BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrServe); }
+                else if (_i == 1) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrFire);
+                else if (_i == 2) Leave(bot);
+                else { _seq = 0; _i = 0; _next = now; return false; }
+            }
+            _i++;
+            _next = now + Step;
+            return false;
+        }
+    }
+}

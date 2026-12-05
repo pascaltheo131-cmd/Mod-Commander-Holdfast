@@ -111,6 +111,7 @@ namespace HoldfastCommander
             {
                 if (!HasCrew(s)) continue;
                 TickRespawn(s, now);
+                TickGunners(s, now);
                 TickBind(s, now);
             }
         }
@@ -151,6 +152,78 @@ namespace HoldfastCommander
             BotCommands.InteractShip(sender.PlayerId, s.Cannons[s.BindIndex].ObjectId, s.Id, 4, 0);
             s.BindIndex++;
             s.NextBindAt = now + BindSpacing;
+        }
+
+        // ---- Canonniers et ordres du capitaine ----
+
+        public static bool IsCaptainOrder(int order) =>
+            order == 19 || order == 20 || order == 21 || order == 22 || order == 23 || order == 25 || order == 29 || order == 30;
+
+        /// <summary>Un navire ennemi (n'importe quel type) est dans l'arc et à portée de ce canon.</summary>
+        public static bool EnemyInArc(Ship s, NavalCannon c)
+        {
+            if (c.Body == null) return false;
+            foreach (var o in Naval.Ships.Values)
+            {
+                if (o == s || o.Body == null || !NavalRules.IsEnemy(s.Faction, o.Faction)) continue;
+                if (NavalRules.InArc(c.Body.position, c.Axis, o.Body.transform.position, CommanderConfig.NavalArc, CommanderConfig.NavalRange)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Ordre du menu capitaine (OnOfficerOrderStart). 20 = bordée, 29 = à volonté, 30 = cessez-le-feu ; les autres sans effet.</summary>
+        public static void OnCaptainOrder(int captainId, int order, float now)
+        {
+            var p = Players.Get(captainId);
+            if (p == null || p.IsBot || !p.Alive || p.Class != GameIds.PlayerClass.NavalCaptain) return;
+            var s = Naval.ShipOfPlayer(p);
+            if (s == null || s.Faction != p.Faction) return;
+            if (order == 29) s.FireMode = FireMode.AtWill;
+            else if (order == 30)
+            {
+                s.FireMode = FireMode.Hold;
+                foreach (var c in s.Cannons) c.Fire = false;
+            }
+            else if (order == 20)
+            {
+                var n = 0;
+                foreach (var c in s.Cannons)
+                {
+                    c.Fire = c.Ready && c.HumanId < 0 && EnemyInArc(s, c);
+                    if (c.Fire) n++;
+                }
+                s.FireMode = n > 0 ? FireMode.Volley : FireMode.Hold;
+            }
+            else return;
+            CmdLog.Info("[NAV] Navire " + s.Id + " : ordre " + order + ", mode " + s.FireMode + ".");
+        }
+
+        // Un canon lié par canonnier vivant ; un remplaçant reprend le canon du mort. Fin de bordée : retour à Hold.
+        private static void TickGunners(Ship s, float now)
+        {
+            var volley = false;
+            foreach (var c in s.Cannons)
+            {
+                if (c.Fire) volley = true;
+                if (c.Body == null || (c.Gunner != null && c.Gunner.Alive && s.Crew.Bots.Contains(c.Gunner))) continue;
+                c.Gunner = null;
+                c.Ready = false;
+                c.Fire = false;
+                foreach (var b in s.Crew.Bots)
+                {
+                    if (b.NavalRole != NavalRole.Gunner || !b.Alive || b.PlayerId < 0 || IsAssigned(s, b)) continue;
+                    c.Gunner = b;
+                    b.SetMovement(new NavalGunnerTask(s, c), now);
+                    break;
+                }
+            }
+            if (s.FireMode == FireMode.Volley && !volley) s.FireMode = FireMode.Hold;
+        }
+
+        private static bool IsAssigned(Ship s, Bot b)
+        {
+            foreach (var c in s.Cannons) if (c.Gunner == b) return true;
+            return false;
         }
 
         public static void Remove(Ship s) => Remove(s, "coulé");

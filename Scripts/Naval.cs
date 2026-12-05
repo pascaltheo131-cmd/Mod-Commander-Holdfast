@@ -10,6 +10,8 @@ namespace HoldfastCommander
         public Transform Body;          // lié à l'exécution (OnInteraction) ; null tant que non repéré
         public int HumanId = -1;
         public Bot Gunner;
+        public bool Ready;              // chargé et refoulé (tâche du canonnier)
+        public bool Fire;               // tir de bordée demandé par le capitaine (un seul tir)
         // Axe de tir monde = forward du canon ; nul tant que non lié.
         public Vector3 Axis { get { return Body != null ? Body.forward : Vector3.zero; } }
     }
@@ -25,6 +27,7 @@ namespace HoldfastCommander
         public List<NavalCannon> Cannons = new List<NavalCannon>();
         // Équipage (NavalCrew) : dernier capitaine humain vu à bord, manque constaté depuis, repérage des canons.
         public int CaptainId = -1;
+        public FireMode FireMode;
         public float ShortSince = -1f;
         public float BindStart = -1f;
         public float NextBindAt;
@@ -107,6 +110,22 @@ namespace HoldfastCommander
                 foreach (var c in s.Cannons) if (c.ObjectId == objectId) c.Body = obj.transform;
                 return;
             }
+        }
+
+        // Canon tenu par un humain (activation 4 = quitter) ; effacé aussi par la tâche si l'humain meurt ou part.
+        public static void OnHumanInteraction(int playerId, int objectId, GameObject obj, int activation)
+        {
+            if (!CommanderConfig.Naval || obj == null) return;
+            var p = Players.Get(playerId);
+            if (p == null || p.IsBot) return;
+            foreach (var s in Ships.Values)
+                foreach (var c in s.Cannons)
+                {
+                    if (c.ObjectId != objectId || c.Body != obj.transform) continue;
+                    if (activation != 4) c.HumanId = playerId;
+                    else if (c.HumanId == playerId) c.HumanId = -1;
+                    return;
+                }
         }
 
         public static bool AllCannonsBound(Ship s)

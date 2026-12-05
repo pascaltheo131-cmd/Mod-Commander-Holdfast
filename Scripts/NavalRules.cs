@@ -38,6 +38,12 @@ namespace HoldfastCommander
             return best;
         }
 
+        // Un canon tire s'il est prêt, sans humain, avec un ennemi dans l'arc, et soit à volonté soit en bordée demandée.
+        public static bool WantsFire(FireMode mode, bool volleyShot, bool ready, bool human, bool enemyInArc)
+        {
+            return ready && !human && enemyInArc && (mode == FireMode.AtWill || (mode == FireMode.Volley && volleyShot));
+        }
+
         // Équipage = canonniers + réparateurs + capitaine.
         public static int CrewSize(int cannons, int repairers)
         {
@@ -56,6 +62,9 @@ namespace HoldfastCommander
             return gunners < wantGunners || repairers < wantRepairers || musicians < 1;
         }
     }
+
+    // Ordres du capitaine : Hold = cessez-le-feu, Volley = un tir par canon prêt (puis Hold), AtWill = feu à volonté.
+    public enum FireMode { Hold, Volley, AtWill }
 
     // Rôle d'un bot d'équipage naval (Bot.NavalRole, lu seulement pour une ligne IsNaval).
     public enum NavalRole { Gunner, Repairer, Musician }

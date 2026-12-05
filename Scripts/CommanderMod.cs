@@ -442,6 +442,7 @@ namespace HoldfastCommander
                 NavalProbe.Interaction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
                     nextActivationStateTransitionIndex);
                 Naval.OnInteraction(interactableObjectId, interactableObject);
+                Naval.OnHumanInteraction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType);
                 Battery.OnInteraction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
                     nextActivationStateTransitionIndex, Clock.Now);
             });

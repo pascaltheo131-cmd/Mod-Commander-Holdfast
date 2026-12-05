@@ -35,6 +35,12 @@ namespace HoldfastCommander
         /// <summary>Ordre du menu officier, accepté par le jeu (OnOfficerOrderStart).</summary>
         public static void OnOfficerOrder(int officerId, int order, Vector3 position, float yaw, float now)
         {
+            // Ordres du capitaine de navire : jamais traités comme des ordres de ligne terrestre.
+            if (CommanderConfig.Naval && NavalCrew.IsCaptainOrder(order))
+            {
+                NavalCrew.OnCaptainOrder(officerId, order, now);
+                return;
+            }
             // Ralliement d'un sergent joueur : remonte le moral des lignes de son camp autour de lui (lot A, n° 4).
             if (order == GameIds.HighCommandOrderType.SergeantRally)
             {
