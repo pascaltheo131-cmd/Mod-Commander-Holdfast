@@ -1,0 +1,52 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HoldfastCommander
+{
+    // Règles navales pures : aucune dépendance au jeu, testées hors du jeu.
+    public static class NavalRules
+    {
+        // Cible dans l'arc de tir horizontal (y ignoré) et à portée du canon.
+        public static bool InArc(Vector3 muzzle, Vector3 axis, Vector3 target, float arcDeg, float range)
+        {
+            float tx = target.x - muzzle.x, tz = target.z - muzzle.z;
+            float dist = Mathf.Sqrt(tx * tx + tz * tz);
+            float axisLen = Mathf.Sqrt(axis.x * axis.x + axis.z * axis.z);
+            if (dist <= 0f || axisLen <= 0f || dist > range) return false;
+            float dot = axis.x * tx + axis.z * tz;
+            float cross = axis.x * tz - axis.z * tx;
+            return Mathf.Abs(Mathf.Atan2(cross, dot)) * Mathf.Rad2Deg <= arcDeg;
+        }
+
+        // Ennemis : factions différentes et aucune "None" (0).
+        public static bool IsEnemy(int ownFaction, int otherFaction)
+        {
+            return ownFaction != 0 && otherFaction != 0 && ownFaction != otherFaction;
+        }
+
+        // Index du navire le plus proche à radius m (horizontal), -1 sinon.
+        public static int ShipUnder(Vector3 pos, IList<Vector3> shipPositions, float radius)
+        {
+            int best = -1;
+            float bestSqr = radius * radius;
+            for (int i = 0; i < shipPositions.Count; i++)
+            {
+                float dx = shipPositions[i].x - pos.x, dz = shipPositions[i].z - pos.z;
+                float sqr = dx * dx + dz * dz;
+                if (sqr <= bestSqr) { bestSqr = sqr; best = i; }
+            }
+            return best;
+        }
+
+        // Équipage = canonniers + réparateurs + capitaine.
+        public static int CrewSize(int cannons, int repairers)
+        {
+            return cannons + repairers + 1;
+        }
+
+        public static bool RespawnDue(float diedAt, float now, float delay)
+        {
+            return now - diedAt >= delay;
+        }
+    }
+}
