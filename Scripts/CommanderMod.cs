@@ -16,7 +16,7 @@ namespace HoldfastCommander
     {
         private const string ModVersion = "0.5.0";
         /// <summary>Date de construction, mise à jour à chaque passe (permet de voir si le Workshop est à jour).</summary>
-        private const string BuildDate = "2026-12-04z78";
+        private const string BuildDate = "2026-12-05z79";
 
         private static bool _isServer;
         private static bool _started;
@@ -79,6 +79,7 @@ namespace HoldfastCommander
                 LineManager.EndCelebrationForNewRound();
                 LineManager.Clear("nouvelle manche", false);
                 ArtyProbe.Clear();
+                NavalProbe.Clear();
                 // Échauffement fixé tout de suite (avant les lignes IA et le plafond) ; le nom comparé est celui du journal
                 // « Manche … sur <carte> » (nom final, après repli d'un ancien nom de rotation).
                 CommanderConfig.LastMapName = mapName;
@@ -289,6 +290,8 @@ namespace HoldfastCommander
         {
             if (!Active || !CommanderConfig.IsEnabled || IsBot(officerPlayerId)) return;
             var order = (int)highCommandOrderType;
+            // Essai naval : les ordres de capitaine (roue à la barre) arrivent-ils ici ? Tous les ordres sont tracés.
+            CmdLog.Info("Ordre reçu " + GameIds.OrderName(order) + " (" + order + ") de " + officerPlayerId + ".");
             Guard("OnOfficerOrderStart", () => Orders.OnOfficerOrder(officerPlayerId, order, orderPosition, orderRotationY, Clock.Now));
         }
 
@@ -421,7 +424,11 @@ namespace HoldfastCommander
         }
         public void OnPlayerEndCarry(int playerId) { }
         public void OnAdminPlayerAction(int playerId, int adminId, ServerAdminAction action, string reason) { }
-        public void OnDamageableObjectDamaged(GameObject damageableObject, int damageableObjectId, int shipId, int oldHp, int newHp) { }
+        public void OnDamageableObjectDamaged(GameObject damageableObject, int damageableObjectId, int shipId, int oldHp, int newHp)
+        {
+            if (!Active) return;
+            Guard("OnDamageableObjectDamaged", () => NavalProbe.Damaged(damageableObject, damageableObjectId, shipId, oldHp, newHp));
+        }
         public void OnInteractableObjectInteraction(int playerId, int interactableObjectId, GameObject interactableObject,
             InteractionActivationType interactionActivationType, int nextActivationStateTransitionIndex)
         {
@@ -429,6 +436,8 @@ namespace HoldfastCommander
             Guard("OnInteractableObjectInteraction", () =>
             {
                 ArtyProbe.Interaction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
+                    nextActivationStateTransitionIndex);
+                NavalProbe.Interaction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
                     nextActivationStateTransitionIndex);
                 Battery.OnInteraction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
                     nextActivationStateTransitionIndex, Clock.Now);
@@ -471,8 +480,17 @@ namespace HoldfastCommander
             if (!Active) return;
             Guard("OnPlayerKilledVehicle", () => LineManager.OnHorseKilled(victimVehicleId));
         }
-        public void OnShipSpawned(int shipId, GameObject shipObject, FactionCountry shipfaction, ShipType shipType, int shipName) { }
-        public void OnShipDamaged(int shipId, int oldHp, int newHp) { }
+        // Essai naval : navires et dégâts tracés, pour la réparation automatique.
+        public void OnShipSpawned(int shipId, GameObject shipObject, FactionCountry shipfaction, ShipType shipType, int shipName)
+        {
+            if (!Active) return;
+            CmdLog.Info("Navire " + shipId + " apparu : " + shipType + " " + shipfaction + ".");
+            Guard("OnShipSpawned", () => NavalProbe.DumpShip(shipId, shipObject));
+        }
+        public void OnShipDamaged(int shipId, int oldHp, int newHp)
+        {
+            if (Active) CmdLog.Info("Navire " + shipId + " endommagé : " + oldHp + " -> " + newHp + " PV.");
+        }
         public void OnStartSpectate(int playerId, int spectatedPlayerId) { }
         public void OnStopSpectate(int playerId, int spectatedPlayerId) { }
         public void OnStartFreeflight(int playerId) { }
