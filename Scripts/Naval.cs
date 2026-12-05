@@ -102,12 +102,12 @@ namespace HoldfastCommander
             if (newHp <= 0) Sink(s);
         }
 
-        // Pièce abîmée (hors coque : OnShipDamaged la couvre).
+        // Pièce abîmée. La coque (Hull_Schooner*, aussi signalée ici) est ignorée : OnShipDamaged alimente déjà l entrée coque.
         public static void OnPartDamaged(GameObject part, int partId, int shipId, int oldHp, int newHp)
         {
             if (!CommanderConfig.Naval || part == null || newHp >= oldHp) return;
             Ship s;
-            if (!Ships.TryGetValue(shipId, out s) || part == s.Body) return;
+            if (!Ships.TryGetValue(shipId, out s) || part == s.Body || part.name.StartsWith("Hull_Schooner")) return;
             AddLoss(s, partId, part.transform, oldHp - newHp);
         }
 

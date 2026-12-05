@@ -173,6 +173,7 @@ namespace HoldfastCommander
             if (_job != null && ((!_job.Hull && _job.Part == null) || !_ship.Repairs.Contains(_job)))
             {
                 EndStrike(bot);
+                _ship.Repairs.Remove(_job); // partie détruite : ne reste pas en file
                 _job = null;
             }
             if (_job == null)

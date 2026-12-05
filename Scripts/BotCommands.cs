@@ -244,13 +244,13 @@ namespace HoldfastCommander
             return Run(sb.ToString());
         }
 
-        /// <summary>Frappes de mêlée en boucle dans une direction au hasard (vrai), ou arrêt de la boucle (faux).</summary>
         /// <summary>Frappe haute en boucle (marteau de construction : réparation) jusqu au prochain appel avec strike = false.</summary>
         public static bool MeleeStrikeHigh(int playerId, bool strike)
         {
             return Run("playerAction " + (strike ? "MeleeStrikeHigh" : "None") + " " + ServerConsole.Id(playerId));
         }
 
+        /// <summary>Frappes de mêlée en boucle dans une direction au hasard (vrai), ou arrêt de la boucle (faux).</summary>
         public static bool MeleeLoop(int playerId, bool strike)
         {
             return Run("playerAction " + (strike ? "MeleeStrikeRandom" : "None") + " " + ServerConsole.Id(playerId));
