@@ -41,7 +41,7 @@ namespace HoldfastCommander
 
         public static void OnPlayerSpawned(PlayerInfo p, float now)
         {
-            if (!CommanderConfig.Naval || p.IsBot || p.Class != GameIds.PlayerClass.NavalCaptain) return;
+            if (!CommanderConfig.Naval || !CommanderConfig.IsEnabled || LineManager.RoundOver || p.IsBot || p.Class != GameIds.PlayerClass.NavalCaptain) return;
             var s = Naval.ShipOfPlayer(p);
             if (s == null || s.Cannons.Count == 0) return;
             // Le capitaine suivant hérite de l'équipage : jamais un deuxième.
@@ -79,7 +79,7 @@ namespace HoldfastCommander
 
         public static void Tick(float now)
         {
-            if (!CommanderConfig.Naval || Naval.Ships.Count == 0) return;
+            if (!CommanderConfig.Naval || !CommanderConfig.IsEnabled || LineManager.RoundOver || Naval.Ships.Count == 0) return;
             foreach (var s in Naval.Ships.Values)
             {
                 if (!HasCrew(s)) continue;
@@ -88,14 +88,19 @@ namespace HoldfastCommander
             }
         }
 
-        // Un manquant (mort, place abandonnée) est remplacé NavalRespawn s après, un à la fois, sous le plafond de bots.
+        // Manquants (morts, places abandonnées) remplacés NavalRespawn s après le premier manque, tous ensemble, sous le plafond de bots.
         private static void TickRespawn(Ship s, float now)
         {
             if (!Missing(s.Crew, s.Cannons.Count, CommanderConfig.NavalRepairers, out var role)) { s.ShortSince = -1f; return; }
             if (s.ShortSince < 0f) { s.ShortSince = now; return; }
-            if (!NavalRules.RespawnDue(s.ShortSince, now, CommanderConfig.NavalRespawn) || !LineManager.AddNavalBot(s.Crew, role)) return;
-            s.ShortSince = now;
-            CmdLog.Info("[NAV] Navire " + s.Id + " : remplaçant demandé (" + role + ").");
+            if (!NavalRules.RespawnDue(s.ShortSince, now, CommanderConfig.NavalRespawn)) return;
+            // Bordée : tous les morts du même moment repartent ensemble (Missing compte les demandes déjà en file).
+            do
+            {
+                if (!LineManager.AddNavalBot(s.Crew, role)) return; // plafond : nouvel essai à l'image suivante
+                CmdLog.Info("[NAV] Navire " + s.Id + " : remplaçant demandé (" + role + ").");
+            } while (Missing(s.Crew, s.Cannons.Count, CommanderConfig.NavalRepairers, out role));
+            s.ShortSince = -1f;
         }
 
         // « Quitter » envoyé par un bot sur chaque canon non lié : le jeu rappelle OnInteractableObjectInteraction avec son GameObject

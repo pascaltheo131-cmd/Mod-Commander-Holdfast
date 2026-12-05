@@ -834,7 +834,7 @@ namespace HoldfastCommander
         private static void TickCamera()
         {
             var want = 0;
-            foreach (var c in Commanders.Values) if (!c.IsAi && c.HasLine) { want = 1; break; }
+            foreach (var c in Commanders.Values) if (!c.IsAi && c.HasLine && !c.Line.IsNaval) { want = 1; break; }
             if (want == _cameraState) return;
             _cameraState = want;
             ServerConsole.Execute("set sendFullCameraData " + (want == 1 ? "true" : "false"), "Visée officier");
