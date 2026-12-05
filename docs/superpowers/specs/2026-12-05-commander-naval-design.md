@@ -79,7 +79,7 @@ capitaine (roue d'ordres native du jeu) font agir un **équipage de bots**. Les 
 - **Arrivée à bord** : chaque bot apparaît, est téléporté une seule fois sur le pont près du capitaine, puis marche à son poste.
 - **Pont en mouvement** : si la marche ne tient pas sous voiles, recalage à moins d'1 m du poste (invisible), jamais de
   chargement à distance.
-- **Remplacement** : délai de 30 s par bot (réglable).
+- **Remplacement** : un bot tué réapparaît au bout de 5 s (décidé par l'utilisateur, réglable).
 - **Musicien** : classe `Musician` (ou instrument équivalent à bord), réutilise `SongCatalog` / `instrumentPlay` déjà utilisés
   par les auxiliaires des lignes ; il joue en continu près de la barre.
 - **Cibles** : uniquement les navires du camp adverse (pas les chaloupes, nageurs, forts).
@@ -87,7 +87,7 @@ capitaine (roue d'ordres native du jeu) font agir un **équipage de bots**. Les 
 - **Ordres sans effet en V1** : Brace, BoardingAction, WetSails, HoistFlag. CaptainLoadGuns : sans effet (rechargement déjà
   automatique). CaptainRepair : sans effet (réparation déjà automatique).
 - **Réglages** (`CMD:` + table du panneau `commander-vars.js`) : `naval` (on/off, défaut off), `naval_portee` (m),
-  `naval_arc` (°, défaut 30), `naval_reparateurs` (défaut 2), `naval_remplacement` (s, défaut 30).
+  `naval_arc` (°, défaut 30), `naval_reparateurs` (défaut 2), `naval_remplacement` (s, défaut 5).
 
 ## Laissé au constructeur
 - Découpage des fichiers, états des tâches, ordonnancement des commandes console (5 s entre étapes).
