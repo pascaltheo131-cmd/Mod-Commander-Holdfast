@@ -100,6 +100,16 @@ namespace HoldfastCommander
         public static int DefaultLineSize = 12;
         /// <summary>Recul de la ligne sur la phrase Retreat, en mètres.</summary>
         public static float RetreatDistance = 20f;
+        /// <summary>Mode naval (CMD:naval) : équipages de bots sur les navires, réservé à l'instance navale.</summary>
+        public static bool Naval;
+        /// <summary>Portée de tir des canons de navire, en mètres (CMD:naval_portee).</summary>
+        public static float NavalRange = 300f;
+        /// <summary>Demi-arc de tir horizontal des canons, en degrés (CMD:naval_arc).</summary>
+        public static float NavalArc = 30f;
+        /// <summary>Réparateurs par navire (CMD:naval_reparateurs).</summary>
+        public static int NavalRepairers = 2;
+        /// <summary>Délai de remplacement d'un membre d'équipage mort, en secondes (CMD:naval_remplacement).</summary>
+        public static float NavalRespawn = 5f;
         /// <summary>
         /// Retirer (kick) les bots morts. Faux par défaut : chaque kick est noté dans le journal admin et part au webhook Discord ;
         /// un bot mort reste connecté jusqu'au changement de manche, où le jeu supprime tous les bots.
@@ -367,6 +377,11 @@ namespace HoldfastCommander
                 case "tuerdisperses": KillDispersed = ParseBool(key, value, KillDispersed); break;
                 case "pauselevee": case "pauselevée": RaisePause = ParseFloat(key, value, 0f, 600f, RaisePause); break;
                 case "lignedefaut": case "lignedéfaut": DefaultLineSize = ParseInt(key, value, 0, 100, DefaultLineSize); break;
+                case "naval": Naval = ParseBool(key, value, Naval); break;
+                case "naval_portee": NavalRange = ParseFloat(key, value, 50f, 800f, NavalRange); break;
+                case "naval_arc": NavalArc = ParseFloat(key, value, 5f, 60f, NavalArc); break;
+                case "naval_reparateurs": NavalRepairers = ParseInt(key, value, 0, 4, NavalRepairers); break;
+                case "naval_remplacement": NavalRespawn = ParseFloat(key, value, 0f, 120f, NavalRespawn); break;
                 case "retraitem": RetreatDistance = ParseFloat(key, value, 0f, 100f, RetreatDistance); break;
                 case "moralreculm": MoraleRetreat = ParseFloat(key, value, 0f, 100f, MoraleRetreat); break;
                 case "succession": Succession = ParseBool(key, value, Succession); break;
@@ -590,7 +605,7 @@ namespace HoldfastCommander
                 + "skins={41} (skinlibre={42}) ; carre={43} (2 rangs dès {44}, portée {45} m, cavalerie {46} m) ; "
                 + "charge={47} (seuil {48}, min {49}, pas {50}, toutes les {51} s) ; "
                 + "lignesia={52} ({53} ligne(s){54}, {55} {56}, après {57} s, vagues {58} s, portée {59} m, charge {60} m, bloquée {61} s, "
-                + "modes {67})",
+                + "modes {67}) ; naval={68} (portée {69} m, arc {70}°, {71} réparateurs, remplacement {72} s)",
                 IsEnabled, EffectiveMaxBots <= 0 ? "illimité" : EffectiveMaxBots.ToString(CultureInfo.InvariantCulture), EffectiveMaxPerOfficer, ClassList(), GameIds.ClassName(DefaultClass), Spacing, RankDistance,
                 DoubleRank, Aux, AuxMin, DrumMin, DedupWindow, DisperseSeconds, SpawnInterval, KickDead,
                 Succession, SuccessionMin, SuccessionSeconds, SuccessionRetreat, TakeoverRadius,
@@ -603,7 +618,8 @@ namespace HoldfastCommander
                 AiOverride ?? AiLines, AiLineCount, AiPerPlayers > 0 ? " ou 1 pour " + AiPerPlayers + " joueurs" : "", AiLineSize,
                 GameIds.ClassName(AiClass), AiDelay, AiWaveDelay, AiRange, AiChargeDistance, AiStuckSeconds,
                 KillDispersed, RaisePause, DefaultLineSize, RetreatDistance, MoraleRetreat,
-                AiModes.Count == 0 ? "tous" : string.Join(",", AiModes.OrderBy(m => m)));
+                AiModes.Count == 0 ? "tous" : string.Join(",", AiModes.OrderBy(m => m)),
+                Naval, NavalRange, NavalArc, NavalRepairers, NavalRespawn);
         }
     }
 }

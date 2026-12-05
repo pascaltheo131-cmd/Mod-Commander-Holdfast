@@ -526,3 +526,25 @@ mod_variable CMD:drapeau_rayon:30
 mod_variable CMD:drapeau_alerte:35
 mod_variable CMD:drapeau_limite:40
 ```
+
+## Mode naval
+Équipages de bots sur les navires. Réservé à l'instance navale : laisser `naval` à `false` partout ailleurs.
+
+| Clé | Défaut | Effet |
+| --- | --- | --- |
+| `naval` | `false` | Active le mode naval. |
+| `naval_portee` | 300 (50 à 800) | Portée de tir des canons de navire (m). |
+| `naval_arc` | 30 (5 à 60) | Demi-arc de tir horizontal des canons (°). |
+| `naval_reparateurs` | 2 (0 à 4) | Réparateurs par navire. |
+| `naval_remplacement` | 5 (0 à 120) | Délai avant remplacement d'un membre d'équipage mort (s). |
+
+Prérequis de l'instance, dans les lignes « extra » de la rotation : `festive_season_override None` (pas de saison festive : sinon boulets de Noël)
+et `order_cooldown_override <CaptainOrder> 2` (ordres de capitaine rapides).
+
+```
+mod_variable CMD:naval:true
+mod_variable CMD:naval_portee:300
+mod_variable CMD:naval_arc:30
+mod_variable CMD:naval_reparateurs:2
+mod_variable CMD:naval_remplacement:5
+```
