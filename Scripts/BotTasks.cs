@@ -283,6 +283,10 @@ namespace HoldfastCommander
         private const float LockedChaseRadius = 200f;
         private const float StrikeDistance = 2.2f;
         private const float MountedStrikeDistance = 3.5f;
+        // Mêlée fluide (z101) : frappes lancées à StrikeDistance, gardées jusqu'à StrikeKeep en suivant l'ennemi au pas
+        // (chaque arrêt des frappes quitte la garde et coûte une reprise : vu en jeu, les bots s'arrêtaient et repartaient).
+        public const float StrikeKeep = 3.5f;
+        public const float StickDistance = 1.3f;
         private const float RetargetInterval = 1f;
 
         private readonly Vector3 _point;
@@ -333,6 +337,7 @@ namespace HoldfastCommander
                 _stance = true;
                 BotCommands.Action(bot.PlayerId, GameIds.PlayerActions.EnableCombatStance);
             }
+            if (!_mounted && _targetId >= 0 && !MeleeAim.Valid(_targetId)) _nextRetarget = 0f;
             if (now >= _nextRetarget)
             {
                 _nextRetarget = now + RetargetInterval;
@@ -385,15 +390,13 @@ namespace HoldfastCommander
                     bot.Steer(enemyPos + delta.normalized * 4f, yaw, true, 1f);
                     return false;
                 }
-                if (delta.magnitude > StrikeDistance)
+                if (delta.magnitude > (_striking ? StrikeKeep : StrikeDistance))
                 {
                     SetStriking(bot, false);
                     bot.Steer(enemyPos, yaw, true, StrikeDistance);
                     return false;
                 }
-                bot.Stop();
-                bot.SetYaw(yaw);
-                bot.SetPitch(MeleeAim.Pitch(bot, pos, _targetId, enemyPos));
+                MeleeAim.Close(bot, pos, enemyPos, yaw, _targetId);
                 // Pas de frappe pendant la pose de la baïonnette : la garde de mêlée l'interromprait (retrait de la baïonnette).
                 SetStriking(bot, !bot.BayonetBusy && bot.Actions.Count == 0);
                 return false;
@@ -574,6 +577,7 @@ namespace HoldfastCommander
         {
             if (!bot.TryGetPosition(out var pos)) return false;
             if (!_hasHome) { _hasHome = true; _home = pos; }
+            if (_targetId >= 0 && !MeleeAim.Valid(_targetId)) _nextRetarget = 0f;
             if (now >= _nextRetarget)
             {
                 _nextRetarget = now + RetargetInterval;
@@ -586,15 +590,13 @@ namespace HoldfastCommander
                 _calmSince = -1f;
                 var delta = Line.Flat(enemyPos - pos);
                 var yaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
-                if (delta.magnitude > StrikeDistance)
+                if (delta.magnitude > (_striking ? ChargeTask.StrikeKeep : StrikeDistance))
                 {
                     SetStriking(bot, false);
                     bot.Steer(enemyPos, yaw, true, StrikeDistance);
                     return false;
                 }
-                bot.Stop();
-                bot.SetYaw(yaw);
-                bot.SetPitch(MeleeAim.Pitch(bot, pos, _targetId, enemyPos));
+                MeleeAim.Close(bot, pos, enemyPos, yaw, _targetId);
                 SetStriking(bot, !bot.BayonetBusy && bot.Actions.Count == 0);
                 return false;
             }
@@ -904,6 +906,23 @@ namespace HoldfastCommander
             var dist = Mathf.Max(0.5f, Line.Flat(enemyPos - pos).magnitude);
             var angle = Mathf.Atan2(enemyPos.y + targetHeight - (pos.y + eye), dist) * Mathf.Rad2Deg;
             return Mathf.Clamp(angle >= 0f ? angle / 30f : angle / 40f, -1.5f, 2f);
+        }
+
+        /// <summary>Cible encore vivante et localisée.</summary>
+        public static bool Valid(int targetId)
+        {
+            var p = Players.Get(targetId);
+            return p != null && p.Alive && p.TryGetPosition(out _);
+        }
+
+        /// <summary>Au contact : suit l'ennemi au pas jusqu'à ChargeTask.StickDistance, face à lui, pendant les frappes (z101).</summary>
+        public static void Close(Bot bot, Vector3 pos, Vector3 enemyPos, float yaw, int targetId)
+        {
+            if (Line.Flat(enemyPos - pos).magnitude > ChargeTask.StickDistance)
+                bot.Steer(enemyPos, yaw, false, ChargeTask.StickDistance, false, true);
+            else bot.Stop();
+            bot.SetYaw(yaw);
+            bot.SetPitch(Pitch(bot, pos, targetId, enemyPos));
         }
     }
 
