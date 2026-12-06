@@ -12,6 +12,7 @@ namespace HoldfastCommander
         public Bot Gunner;
         public bool Ready;              // chargé et refoulé (tâche du canonnier)
         public bool Fire;               // tir de bordée demandé par le capitaine (un seul tir)
+        public float Height;            // m au-dessus de la batterie la plus basse du navire (pont supérieur de la frégate), z99
         // Dernière transition confirmée par le jeu pour un bot (OnInteractableObjectInteraction, hors « quitter »), z85.
         public int BotTr = -1;
         public int BotTrBy = -1;
@@ -114,6 +115,14 @@ namespace HoldfastCommander
                 if (oid < 0) continue;
                 s.Cannons.Add(new NavalCannon { ObjectId = oid, Body = t });
                 if (ids.Length < 120) ids.Append(ids.Length > 0 ? "," : "").Append(oid);
+            }
+            // Étages de canons : hauteur dans le repère du navire au-dessus du plus bas (la hausse est réglée sur une batterie basse).
+            if (body != null && s.Cannons.Count > 0)
+            {
+                var low = float.MaxValue; var high = float.MinValue;
+                foreach (var c in s.Cannons) { c.Height = body.transform.InverseTransformPoint(c.Body.position).y; low = Mathf.Min(low, c.Height); high = Mathf.Max(high, c.Height); }
+                foreach (var c in s.Cannons) c.Height -= low;
+                if (high - low > 0.5f) CmdLog.Info("[NAV] Navire " + id + " : canons étagés sur " + ServerConsole.Num(high - low) + " m, hausse abaissée en haut.");
             }
             Ship old;
             if (Ships.TryGetValue(id, out old)) NavalCrew.Remove(old, "navire remplacé");

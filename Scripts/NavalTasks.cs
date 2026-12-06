@@ -91,7 +91,7 @@ namespace HoldfastCommander
             var flat = new Vector3(target.x - muzzle.x, 0f, target.z - muzzle.z);
             var dist = flat.magnitude;
             if (dist < 1f) return false;
-            var e = NavalRules.Elevation(dist, CommanderConfig.NavalElevation, MaxElevation) * Mathf.Deg2Rad;
+            var e = (NavalRules.Elevation(dist, CommanderConfig.NavalElevation, MaxElevation) + NavalRules.HeightCorrection(_cannon.Height, dist)) * Mathf.Deg2Rad;
             var world = flat / dist * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e);
             NavalRules.AimAngles(_cannon.Body.InverseTransformDirection(world), out var yaw, out var up);
             yaw += _yawErr;

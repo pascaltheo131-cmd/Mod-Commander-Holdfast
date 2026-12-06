@@ -48,6 +48,12 @@ namespace HoldfastCommander
             return Mathf.Clamp(distance * degPer100 / 100f, 0f, maxDeg);
         }
 
+        // Correction de hausse (degrés, négative) d'un canon placé height m plus haut que la batterie de réglage, à distance m.
+        public static float HeightCorrection(float height, float distance)
+        {
+            return distance < 1f ? 0f : -Mathf.Atan2(height, distance) * Mathf.Rad2Deg;
+        }
+
         // Ennemis : factions différentes et aucune "None" (0).
         public static bool IsEnemy(int ownFaction, int otherFaction)
         {
