@@ -209,7 +209,8 @@ namespace HoldfastCommander
             var pos = new List<Vector3>();
             foreach (var kv in Ships)
                 if (kv.Value.Body != null) { list.Add(kv.Value); pos.Add(kv.Value.Body.transform.position); }
-            var i = NavalRules.ShipUnder(p.Body.transform.position, pos, 15f);
+            // 30 m : la barre de la goélette est à 15,6 m du centre du navire (z83) ; tout le pont doit compter.
+            var i = NavalRules.ShipUnder(p.Body.transform.position, pos, 30f);
             return i < 0 ? null : list[i];
         }
 
