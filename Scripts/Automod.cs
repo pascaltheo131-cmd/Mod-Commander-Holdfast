@@ -95,7 +95,7 @@ namespace HoldfastCommander
         {
             var t = RoundTime.Elapsed;
             TickArty(t);
-            TickCharge(now, t);
+            if (!CommanderConfig.Naval) TickCharge(now, t);
             foreach (var kv in Announces)
             {
                 if (AnnouncesDone.Contains(kv.Key) || t < kv.Value.Key) continue;
@@ -211,7 +211,7 @@ namespace HoldfastCommander
         /// <summary>Tir d'un humain : loin de toute ligne de bots de son camp, et pistolet pendant la charge générale.</summary>
         public static void OnShoot(int playerId, bool dryShot)
         {
-            if (dryShot) return;
+            if (dryShot || CommanderConfig.Naval) return; // règles de ligne terrestres
             var p = Players.Get(playerId);
             if (p == null || p.IsBot || !p.Alive) return;
             if (GeneralChargeActive && p.Weapon != null && p.Weapon.IndexOf("Pistol", System.StringComparison.OrdinalIgnoreCase) >= 0)

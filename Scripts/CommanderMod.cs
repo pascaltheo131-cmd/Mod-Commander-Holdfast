@@ -16,7 +16,7 @@ namespace HoldfastCommander
     {
         private const string ModVersion = "0.5.0";
         /// <summary>Date de construction, mise à jour à chaque passe (permet de voir si le Workshop est à jour).</summary>
-        private const string BuildDate = "2026-12-06z102";
+        private const string BuildDate = "2026-12-06z103";
 
         private static bool _isServer;
         private static bool _started;
@@ -86,6 +86,9 @@ namespace HoldfastCommander
                 // « Manche … sur <carte> » (nom final, après repli d'un ancien nom de rotation).
                 CommanderConfig.LastMapName = mapName;
                 CommanderConfig.IsWarmup = CommanderConfig.IsWarmupMap(mapName);
+                CommanderConfig.NavalRound = CommanderConfig.IsNavalMode((int)gameplayMode);
+                CmdLog.Info("Manche " + gameplayMode + " sur " + mapName + " : " + (CommanderConfig.Naval
+                    ? "navale (équipages de navires ; FOL et charge générale suspendus)" : "terrestre") + ".");
                 LineManager.InvalidateCap();
                 Quota.ResetAll();
                 Players.RemoveBots();

@@ -533,7 +533,7 @@ mod_variable CMD:drapeau_limite:40
 
 | Clé | Défaut | Effet |
 | --- | --- | --- |
-| `naval` | `false` | Active le mode naval. |
+| `naval` | `auto` | Mode naval (équipages de bots sur les navires ; FOL et charge générale suspendus). `auto` : détecté à chaque manche d après le mode de jeu (NavalAssault, NavalBattlefield), ce qui permet de mêler manches terrestres et navales sur une instance ; `true` / `false` le forcent (z103). |
 | `naval_portee` | 300 (50 à 800) | Portée de tir des canons de navire (m). |
 | `naval_arc` | 30 (5 à 60) | Demi-arc de tir horizontal des canons (°). |
 | `naval_hausse` | 3 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |

@@ -100,8 +100,13 @@ namespace HoldfastCommander
         public static int DefaultLineSize = 12;
         /// <summary>Recul de la ligne sur la phrase Retreat, en mètres.</summary>
         public static float RetreatDistance = 20f;
-        /// <summary>Mode naval (CMD:naval) : équipages de bots sur les navires, réservé à l'instance navale.</summary>
-        public static bool Naval;
+        /// <summary>Mode naval : équipages de bots sur les navires, règles terrestres (FOL, charge générale) suspendues. Détecté à
+        /// chaque manche d'après le mode de jeu (NavalAssault, NavalBattlefield) ; CMD:naval:true|false le force, auto (défaut)
+        /// rend la détection (z103 : une instance peut mêler manches terrestres et navales).</summary>
+        public static bool Naval => NavalForced ?? NavalRound;
+        public static bool? NavalForced;
+        public static bool NavalRound;
+        public static bool IsNavalMode(int gameplayMode) => gameplayMode == 6 || gameplayMode == 7;
         /// <summary>Portée de tir des canons de navire, en mètres (CMD:naval_portee).</summary>
         public static float NavalRange = 300f;
         /// <summary>Demi-arc de tir horizontal des canons, en degrés (CMD:naval_arc).</summary>
@@ -388,7 +393,7 @@ namespace HoldfastCommander
                 case "tuerdisperses": KillDispersed = ParseBool(key, value, KillDispersed); break;
                 case "pauselevee": case "pauselevée": RaisePause = ParseFloat(key, value, 0f, 600f, RaisePause); break;
                 case "lignedefaut": case "lignedéfaut": DefaultLineSize = ParseInt(key, value, 0, 100, DefaultLineSize); break;
-                case "naval": Naval = ParseBool(key, value, Naval); break;
+                case "naval": NavalForced = value.Trim().ToLowerInvariant() == "auto" ? (bool?)null : ParseBool(key, value, Naval); break;
                 case "naval_portee": NavalRange = ParseFloat(key, value, 50f, 800f, NavalRange); break;
                 case "naval_arc": NavalArc = ParseFloat(key, value, 5f, 60f, NavalArc); break;
                 case "naval_hausse": NavalElevation = ParseFloat(key, value, 0f, 10f, NavalElevation); break;
