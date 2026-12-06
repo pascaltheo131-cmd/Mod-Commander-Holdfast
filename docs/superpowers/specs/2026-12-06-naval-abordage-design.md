@@ -54,8 +54,10 @@ Le but : un abordage jouable à deux joueurs humains (capitaines) avec des équi
 4. **Fin** : `OnOfficerOrderStop` pour l'ordre 22 du capitaine, ou cible coulée / passée dans notre camp. Les bots
    restent où est leur capitaine : rattachés au navire dont il tient (ou reprend) la barre, retour aux postes de ce
    navire. Remplaçants à nouveau permis.
-5. **Défense** (hors et pendant abordage) : ennemi à bord de notre navire → les bots à moins de 10 m quittent leur
-   poste pour le combattre (règle 3), puis reprennent leur tâche quand il n'y a plus d'ennemi à bord.
+5. **Défense** (hors et pendant abordage, sans aucun ordre) : dès qu'un ennemi — même un joueur seul — est à bord de
+   notre navire, les bots à moins de `naval_defense_rayon` m de lui (défaut : tout le pont) quittent leur poste pour le
+   combattre (règle 3), répartis sur les ennemis présents, puis reprennent leur tâche quand il n'y a plus d'ennemi à
+   bord. Vu en jeu : un joueur ennemi seul abordait sans aucune réaction des bots.
 6. **Suivre le capitaine** : quand le capitaine humain prend la barre d'un navire (interaction objet barre), si ce
    n'est pas le navire de son équipage, l'équipage est rattaché à ce navire (canons/réparation re-liés) et téléporté
    à ses postes. Même chose dans l'autre sens.
@@ -64,7 +66,7 @@ Le but : un abordage jouable à deux joueurs humains (capitaines) avec des équi
 
 ## Réglages (CMD:)
 - `naval_abordage_distance` (défaut 25 m) : distance maxi entre navires pour la traversée.
-- `naval_defense_rayon` (défaut 10 m) : rayon d'appel des défenseurs.
+- `naval_defense_rayon` (défaut 30 m, tout le pont) : rayon d'appel des défenseurs autour de l'ennemi.
 
 ## Laissé au constructeur
 - Choix des points de téléportation sur le pont ennemi (postes connus du navire cible, décalés).
