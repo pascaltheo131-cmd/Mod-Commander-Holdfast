@@ -163,7 +163,11 @@ namespace HoldfastCommander
             // Le pivot d'une pièce (Part.position) peut être loin de sa forme : on vise le point de ses collisionneurs le plus proche
             // du centre du pont, là où le coup de marteau du jeu (raycast court depuis l'arme, ServerMeleeStrikeManager) la touche (z87).
             var deck = new Vector3(centre.x, from.y + 1.2f, centre.z);
-            return NavalRules.RepairStand(RepairContact(j.Part, deck), centre, from.y, RepairGap, out yaw);
+            var contact = RepairContact(j.Part, deck);
+            var stand = NavalRules.RepairStand(contact, centre, from.y, RepairGap, out yaw);
+            // Sol sous le poste au niveau de la pièce : le réparateur logé en cale montait frapper le pont par en dessous (z90).
+            if (Ground.TryFind(stand, contact.y - 1f, out var floor)) stand.y = floor.y;
+            return stand;
         }
 
         public const float RepairGap = 0.7f;
@@ -178,9 +182,10 @@ namespace HoldfastCommander
         {
             var centre = s.Body != null ? s.Body.transform.position : from;
             var contact = RepairContact(j.Part, new Vector3(centre.x, from.y + 1.2f, centre.z));
-            var ok = contact.y - from.y <= RepairReach;
+            var feet = RepairWorkPosition(s, j, from, out _).y; // sol du poste, au niveau de la pièce (z90)
+            var ok = contact.y - feet <= RepairReach;
             if (!ok && _unreachableLogged.Add(j))
-                CmdLog.Info("[NAV] Navire " + s.Id + " : " + j.Part.name + " hors d'atteinte du marteau (" + ServerConsole.Num(contact.y - from.y) + " m au-dessus), laissée.");
+                CmdLog.Info("[NAV] Navire " + s.Id + " : " + j.Part.name + " hors d'atteinte du marteau (" + ServerConsole.Num(contact.y - feet) + " m au-dessus du sol), laissée.");
             return ok;
         }
 
