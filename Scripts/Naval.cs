@@ -12,6 +12,10 @@ namespace HoldfastCommander
         public Bot Gunner;
         public bool Ready;              // chargé et refoulé (tâche du canonnier)
         public bool Fire;               // tir de bordée demandé par le capitaine (un seul tir)
+        // Dernière transition confirmée par le jeu pour un bot (OnInteractableObjectInteraction, hors « quitter »), z85.
+        public int BotTr = -1;
+        public int BotTrBy = -1;
+        public float BotTrAt = -1f;
         // Axe de tir monde = forward du canon ; nul tant que non lié.
         public Vector3 Axis { get { return Body != null ? Body.forward : Vector3.zero; } }
     }
@@ -192,6 +196,23 @@ namespace HoldfastCommander
                     if (c.ObjectId != objectId || c.Body != obj.transform) continue;
                     if (activation != 4) c.HumanId = playerId;
                     else if (c.HumanId == playerId) c.HumanId = -1;
+                    return;
+                }
+        }
+
+        // Transition d'un bot sur un canon confirmée par le jeu : le canonnier enchaîne l'étape suivante dès réception (z85).
+        public static void OnBotInteraction(int playerId, int objectId, GameObject obj, int activation, int transition, float now)
+        {
+            if (!CommanderConfig.Naval || obj == null || activation == 4) return;
+            var p = Players.Get(playerId);
+            if (p == null || !p.IsBot) return;
+            foreach (var s in Ships.Values)
+                foreach (var c in s.Cannons)
+                {
+                    if (c.ObjectId != objectId || c.Body != obj.transform) continue;
+                    c.BotTr = transition;
+                    c.BotTrBy = playerId;
+                    c.BotTrAt = now;
                     return;
                 }
         }

@@ -7,13 +7,17 @@ namespace HoldfastCommander
     /// pont ; recalé par téléportation si > 1 m après 10 s), charge puis refoule (état Prêt), puis tire sur ordre du capitaine
     /// quand un navire ennemi est dans l'arc, en visant lui-même sa coque (direction et hausse, z84), et quitte toujours la pièce
     /// après le tir. Rien tant qu'un humain tient le canon.
-    /// Commandes espacées de 5 s (le jeu ignore les plus rapprochées).
+    /// Chaque étape part dès que le jeu a confirmé la précédente (Naval.OnBotInteraction, z85) ; sans confirmation, elle est
+    /// renvoyée toutes les Retry s (le jeu refuse tant que la pièce n'est pas remise en batterie, CannonInteractableObjectBehaviour).
     /// </summary>
     public class NavalGunnerTask : BotTask
     {
         public override string Name => "canonnier";
 
-        private const float Step = 5f;       // délai entre deux commandes
+        private const float Retry = 1.5f;    // renvoi d'une étape non confirmée
+        private const int MaxTries = 15;     // puis abandon de la séquence (on quitte la pièce et on recharge)
+        private const float RamGap = 0.6f;   // refouler : 0,5 s après le chargement (postLoadingAmmoTimer du jeu)
+        private const float AimGap = 0.3f;   // la pièce pivote avant le feu
         private const float InRange = 1f;    // distance au poste pour agir (jamais plus de ~1,5 m)
         private const float TeleportAfter = 10f;
         private const int TrServe = 1, TrFire = 2, TrRam = 3, TrLoad = 4;
@@ -25,6 +29,9 @@ namespace HoldfastCommander
         private int _i;
         private float _next;
         private float _walkSince = -1f;
+        private int _await = -1;   // transition attendue du jeu, -1 si aucune
+        private float _sentAt;
+        private int _tries;
         private bool _manned;      // « servir » envoyé, « quitter » pas encore
 
         public NavalGunnerTask(Ship ship, NavalCannon cannon)
@@ -38,7 +45,27 @@ namespace HoldfastCommander
             _seq = 0;
             _i = 0;
             _next = now;
+            _await = -1;
+            _tries = 0;
             _cannon.Ready = false;
+        }
+
+        private void Send(Bot bot, int transition, float now)
+        {
+            BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, transition);
+            _await = transition;
+            _sentAt = now;
+        }
+
+        private void Restart(Bot bot, float now)
+        {
+            Leave(bot);
+            _seq = 0;
+            _i = 0;
+            _await = -1;
+            _tries = 0;
+            _cannon.Ready = false;
+            _next = now + 1f;
         }
 
         public override void Stop(Bot bot)
@@ -56,7 +83,7 @@ namespace HoldfastCommander
 
         // Vise la coque du navire ennemi le plus proche dans l'arc. Direction calculée dans le repère de la pièce : la gîte et le
         // tangage sont compensés. Faux si aucune cible.
-        private bool Aim(Bot bot)
+        private bool Aim(Bot bot, bool log)
         {
             if (!NavalCrew.TryTarget(_ship, _cannon, out var target)) return false;
             var muzzle = _cannon.Body.position;
@@ -70,6 +97,9 @@ namespace HoldfastCommander
             up = Mathf.Clamp(up, MinElevation, MaxElevation);
             // Angle du fût : négatif = vers le haut (CannonAimer._AimArty tourne le fût de -x pour monter).
             BotCommands.AimCannon(bot.PlayerId, _cannon.ObjectId, _ship.Id, yaw, -up);
+            if (log)
+                CmdLog.Info("[NAV] Canon " + _cannon.ObjectId + " navire " + _ship.Id + " : feu à " + Mathf.Round(dist) + " m, direction "
+                    + ServerConsole.Num(yaw) + "°, hausse " + ServerConsole.Num(up) + "°.");
             return true;
         }
 
@@ -106,7 +136,9 @@ namespace HoldfastCommander
                 _cannon.Ready = false;
                 _seq = 0;
                 _i = 0;
-                _next = now + Step;
+                _await = -1;
+                _tries = 0;
+                _next = now + 1f;
                 return false;
             }
             if (_seq == -1)
@@ -118,37 +150,57 @@ namespace HoldfastCommander
                 _cannon.Ready = false;
                 _seq = 1;
                 _i = 0;
+                _await = -1;
+                _tries = 0;
                 _next = now;
             }
             if (now < _next) return false;
+            if (_await >= 0)
+            {
+                if (_cannon.BotTr == _await && _cannon.BotTrBy == bot.PlayerId && _cannon.BotTrAt >= _sentAt)
+                {
+                    // Étape confirmée par le jeu : on passe à la suivante (refouler attend le minuteur du chargement).
+                    var done = _await;
+                    _await = -1;
+                    _tries = 0;
+                    _i++;
+                    _next = now + (done == TrLoad ? RamGap : 0f);
+                    return false;
+                }
+                if (now - _sentAt < Retry) return false;
+                if (++_tries >= MaxTries) { Restart(bot, now); return false; }
+                _await = -1; // renvoi de la même étape ci-dessous
+            }
             if (_seq == 0)
             {
-                if (_i == 0) BotCommands.CarryItem(bot.PlayerId, "CannonBall", -1);
-                else if (_i == 1) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrLoad);
-                else if (_i == 2) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrRam);
-                else { _seq = -1; _cannon.Ready = true; return false; }
+                if (_i == 0) { BotCommands.CarryItem(bot.PlayerId, "CannonBall", -1); _i = 1; _next = now + 0.5f; }
+                else if (_i == 1) { if (_tries == 0) BotCommands.CarryItem(bot.PlayerId, "CannonBall", -1); Send(bot, TrLoad, now); }
+                else if (_i == 2) Send(bot, TrRam, now);
+                else { _seq = -1; _cannon.Ready = true; }
+                return false;
             }
-            else
+            if (_i == 0) { _manned = true; Send(bot, TrServe, now); return false; }
+            if (_i == 1 || _i == 2)
             {
-                if (_i == 0) { _manned = true; BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrServe); }
-                else if (_i == 1 || _i == 2)
+                // Recontrôle : cessez-le-feu ou cible sortie de l'arc pendant l'attente = on garde le boulet.
+                if (_ship.FireMode == FireMode.Hold || !NavalCrew.EnemyInArc(_ship, _cannon) || !Aim(bot, _i == 2))
                 {
-                    // Recontrôle : cessez-le-feu ou cible sortie de l'arc pendant l'attente = on garde le boulet.
-                    if (_ship.FireMode == FireMode.Hold || !NavalCrew.EnemyInArc(_ship, _cannon) || !Aim(bot))
-                    {
-                        Leave(bot);
-                        _seq = -1;
-                        _cannon.Ready = true;
-                        return false;
-                    }
-                    // _i 1 : la pièce pivote ; _i 2 : visée reprise (la cible a bougé en 5 s) puis feu dans la même image.
-                    if (_i == 2) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrFire);
+                    Leave(bot);
+                    _seq = -1;
+                    _await = -1;
+                    _cannon.Ready = true;
+                    return false;
                 }
-                else if (_i == 3) Leave(bot);
-                else { _seq = 0; _i = 0; _next = now; return false; }
+                // _i 1 : la pièce pivote ; _i 2 : visée reprise (la cible a bougé) puis feu dans la même image.
+                if (_i == 1) { _i = 2; _next = now + AimGap; }
+                else Send(bot, TrFire, now);
+                return false;
             }
-            _i++;
-            _next = now + Step;
+            // Tir confirmé : on quitte la pièce et on recharge aussitôt.
+            Leave(bot);
+            _seq = 0;
+            _i = 0;
+            _next = now + 0.3f;
             return false;
         }
     }

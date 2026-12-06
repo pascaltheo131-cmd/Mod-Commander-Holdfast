@@ -107,7 +107,7 @@ namespace HoldfastCommander
         /// <summary>Demi-arc de tir horizontal des canons, en degrés (CMD:naval_arc).</summary>
         public static float NavalArc = 30f;
         /// <summary>Hausse des canons de navire, en degrés par 100 m de distance (CMD:naval_hausse, z84).</summary>
-        public static float NavalElevation = 1f;
+        public static float NavalElevation = 3f;
         /// <summary>Réparateurs par navire (CMD:naval_reparateurs).</summary>
         public static int NavalRepairers = 2;
         /// <summary>Délai de remplacement d'un membre d'équipage mort, en secondes (CMD:naval_remplacement).</summary>
