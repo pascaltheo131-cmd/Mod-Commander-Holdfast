@@ -287,7 +287,8 @@ namespace HoldfastCommander
             else if (now >= _blockCheckAt && now >= _detourUntil)
             {
                 // En foule (un autre bot à moins de CrowdDistance m), pas de détour : la règle de priorité suffit.
-                if (dist > BlockMinDistance && _blockCheckDist - dist < BlockGain
+                // Équipage de navire : jamais de détour, il passait par-dessus bord (z91) ; ses tâches le téléportent après 10 s de blocage.
+                if (dist > BlockMinDistance && _blockCheckDist - dist < BlockGain && Line?.Ship == null
                     && (ignoreLineTraffic || NearestBotDistance(pos) >= CrowdDistance))
                 {
                     if (_detours >= MaxDetours && Movement is HoldSlotTask)
