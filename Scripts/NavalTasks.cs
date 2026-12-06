@@ -34,6 +34,7 @@ namespace HoldfastCommander
         private int _tries;
         private float _yawErr, _upErr; // erreur de visée du tir en cours (tirée une fois par tir)
         private bool _manned;      // « servir » envoyé, « quitter » pas encore
+        private bool _stuckLogged; // diagnostic : premier recalage par téléportation journalisé
 
         public NavalGunnerTask(Ship ship, NavalCannon cannon)
         {
@@ -119,6 +120,12 @@ namespace HoldfastCommander
                 if (_walkSince < 0f) _walkSince = now;
                 else if (now - _walkSince >= TeleportAfter)
                 {
+                    if (!_stuckLogged)
+                    {
+                        _stuckLogged = true;
+                        CmdLog.Info("[NAV] Canon " + _cannon.ObjectId + " navire " + _ship.Id + " : bot " + bot.PlayerId + " bloqué à "
+                            + ServerConsole.Num(dist) + " m du poste (écart vertical " + ServerConsole.Num(pos.y - post.y) + " m), téléporté.");
+                    }
                     ServerConsole.TeleportToPosition(bot.PlayerId, post + Vector3.up * 0.5f);
                     _walkSince = now;
                 }
