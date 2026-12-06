@@ -187,6 +187,11 @@ namespace HoldfastCommander
         public static bool InteractShip(int playerId, int objectId, int shipId, int activation, int transition) =>
             Run("interactableObject " + ServerConsole.Id(playerId) + " " + objectId + " " + shipId + " " + activation + " " + transition, false);
 
+        /// <summary>Oriente un canon tenu par le bot (après « servir ») : direction et hausse absolues, en degrés, dans le repère
+        /// de la pièce. Le jeu ne borne rien (CannonAimer.SetRotation) : bornes à la charge de l'appelant.</summary>
+        public static bool AimCannon(int playerId, int objectId, int shipId, float yaw, float pitch) =>
+            Run("interactableObjectUpdateCannon " + ServerConsole.Id(playerId) + " " + objectId + " " + shipId + " " + ServerConsole.Num(yaw) + " " + ServerConsole.Num(pitch), false);
+
         /// <summary>Fait descendre de cheval (bot ou vrai joueur : à n'envoyer qu'avec un id voulu).</summary>
         public static bool Dismount(int playerId) => Run("dismountVehicle " + ServerConsole.Id(playerId), false);
 

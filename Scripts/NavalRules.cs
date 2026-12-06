@@ -18,6 +18,36 @@ namespace HoldfastCommander
             return Mathf.Abs(Mathf.Atan2(cross, dot)) * Mathf.Rad2Deg <= arcDeg;
         }
 
+        // Index de la cible la plus proche (horizontal) dans l'arc et à portée, -1 sinon.
+        public static int NearestInArc(Vector3 muzzle, Vector3 axis, float arcDeg, float range, IList<Vector3> targets)
+        {
+            int best = -1;
+            float bestSqr = float.MaxValue;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                if (!InArc(muzzle, axis, targets[i], arcDeg, range)) continue;
+                float d = Flat2(muzzle, targets[i]);
+                if (d < bestSqr) { bestSqr = d; best = i; }
+            }
+            return best;
+        }
+
+        // Angles de visée d'une direction exprimée dans le repère du canon (z = axe de la pièce) : direction (> 0 à droite)
+        // et hausse (> 0 vers le haut), en degrés. Le jeu les prend en absolu (CannonAimer.SetRotation, z84).
+        public static void AimAngles(Vector3 localDir, out float yawDeg, out float pitchUpDeg)
+        {
+            float flat = Mathf.Sqrt(localDir.x * localDir.x + localDir.z * localDir.z);
+            yawDeg = Mathf.Atan2(localDir.x, localDir.z) * Mathf.Rad2Deg;
+            pitchUpDeg = Mathf.Atan2(localDir.y, flat) * Mathf.Rad2Deg;
+        }
+
+        // Hausse pour une distance : degPer100 degrés par 100 m, entre 0 et maxDeg.
+        // shortcut: linéaire (vitesse du boulet dans les données du jeu, pas dans le code) ; passer à la balistique si la mesure en jeu le demande.
+        public static float Elevation(float distance, float degPer100, float maxDeg)
+        {
+            return Mathf.Clamp(distance * degPer100 / 100f, 0f, maxDeg);
+        }
+
         // Ennemis : factions différentes et aucune "None" (0).
         public static bool IsEnemy(int ownFaction, int otherFaction)
         {

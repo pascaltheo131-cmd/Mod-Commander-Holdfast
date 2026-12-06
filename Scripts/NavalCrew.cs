@@ -172,6 +172,20 @@ namespace HoldfastCommander
             return NavalRules.ClearShot(c.Body.position, c.Axis, CommanderConfig.NavalArc, CommanderConfig.NavalRange, enemies, allies);
         }
 
+        /// <summary>Navire ennemi le plus proche dans l'arc du canon (position de sa coque), comme EnemyInArc mais sans le contrôle des alliés.</summary>
+        public static bool TryTarget(Ship s, NavalCannon c, out Vector3 target)
+        {
+            target = Vector3.zero;
+            if (c.Body == null) return false;
+            var enemies = new System.Collections.Generic.List<Vector3>();
+            foreach (var o in Naval.Ships.Values)
+                if (o != s && o.Body != null && NavalRules.IsEnemy(s.Faction, o.Faction)) enemies.Add(o.Body.transform.position);
+            var i = NavalRules.NearestInArc(c.Body.position, c.Axis, CommanderConfig.NavalArc, CommanderConfig.NavalRange, enemies);
+            if (i < 0) return false;
+            target = enemies[i];
+            return true;
+        }
+
         /// <summary>Ordre du menu capitaine (OnOfficerOrderStart). 20 = bordée, 29 = à volonté, 30 = cessez-le-feu ; les autres sans effet.</summary>
         public static void OnCaptainOrder(int captainId, int order, float now)
         {

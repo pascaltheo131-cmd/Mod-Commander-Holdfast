@@ -106,6 +106,8 @@ namespace HoldfastCommander
         public static float NavalRange = 300f;
         /// <summary>Demi-arc de tir horizontal des canons, en degrés (CMD:naval_arc).</summary>
         public static float NavalArc = 30f;
+        /// <summary>Hausse des canons de navire, en degrés par 100 m de distance (CMD:naval_hausse, z84).</summary>
+        public static float NavalElevation = 1f;
         /// <summary>Réparateurs par navire (CMD:naval_reparateurs).</summary>
         public static int NavalRepairers = 2;
         /// <summary>Délai de remplacement d'un membre d'équipage mort, en secondes (CMD:naval_remplacement).</summary>
@@ -380,6 +382,7 @@ namespace HoldfastCommander
                 case "naval": Naval = ParseBool(key, value, Naval); break;
                 case "naval_portee": NavalRange = ParseFloat(key, value, 50f, 800f, NavalRange); break;
                 case "naval_arc": NavalArc = ParseFloat(key, value, 5f, 60f, NavalArc); break;
+                case "naval_hausse": NavalElevation = ParseFloat(key, value, 0f, 10f, NavalElevation); break;
                 case "naval_reparateurs": NavalRepairers = ParseInt(key, value, 0, 4, NavalRepairers); break;
                 case "naval_remplacement": NavalRespawn = ParseFloat(key, value, 0f, 120f, NavalRespawn); break;
                 case "retraitem": RetreatDistance = ParseFloat(key, value, 0f, 100f, RetreatDistance); break;
@@ -605,7 +608,7 @@ namespace HoldfastCommander
                 + "skins={41} (skinlibre={42}) ; carre={43} (2 rangs dès {44}, portée {45} m, cavalerie {46} m) ; "
                 + "charge={47} (seuil {48}, min {49}, pas {50}, toutes les {51} s) ; "
                 + "lignesia={52} ({53} ligne(s){54}, {55} {56}, après {57} s, vagues {58} s, portée {59} m, charge {60} m, bloquée {61} s, "
-                + "modes {67}) ; naval={68} (portée {69} m, arc {70}°, {71} réparateurs, remplacement {72} s)",
+                + "modes {67}) ; naval={68} (portée {69} m, arc {70}°, hausse {73}°/100 m, {71} réparateurs, remplacement {72} s)",
                 IsEnabled, EffectiveMaxBots <= 0 ? "illimité" : EffectiveMaxBots.ToString(CultureInfo.InvariantCulture), EffectiveMaxPerOfficer, ClassList(), GameIds.ClassName(DefaultClass), Spacing, RankDistance,
                 DoubleRank, Aux, AuxMin, DrumMin, DedupWindow, DisperseSeconds, SpawnInterval, KickDead,
                 Succession, SuccessionMin, SuccessionSeconds, SuccessionRetreat, TakeoverRadius,
@@ -619,7 +622,7 @@ namespace HoldfastCommander
                 GameIds.ClassName(AiClass), AiDelay, AiWaveDelay, AiRange, AiChargeDistance, AiStuckSeconds,
                 KillDispersed, RaisePause, DefaultLineSize, RetreatDistance, MoraleRetreat,
                 AiModes.Count == 0 ? "tous" : string.Join(",", AiModes.OrderBy(m => m)),
-                Naval, NavalRange, NavalArc, NavalRepairers, NavalRespawn);
+                Naval, NavalRange, NavalArc, NavalRepairers, NavalRespawn, NavalElevation);
         }
     }
 }

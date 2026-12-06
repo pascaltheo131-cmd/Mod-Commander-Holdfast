@@ -5,7 +5,8 @@ namespace HoldfastCommander
     /// <summary>
     /// Canonnier d'un canon de navire (une tâche par canon, posée par NavalCrew). Marche jusqu'au poste (1 m derrière la pièce, côté
     /// pont ; recalé par téléportation si > 1 m après 10 s), charge puis refoule (état Prêt), puis tire sur ordre du capitaine
-    /// quand un navire ennemi est dans l'arc, et quitte toujours la pièce après le tir. Rien tant qu'un humain tient le canon.
+    /// quand un navire ennemi est dans l'arc, en visant lui-même sa coque (direction et hausse, z84), et quitte toujours la pièce
+    /// après le tir. Rien tant qu'un humain tient le canon.
     /// Commandes espacées de 5 s (le jeu ignore les plus rapprochées).
     /// </summary>
     public class NavalGunnerTask : BotTask
@@ -16,6 +17,7 @@ namespace HoldfastCommander
         private const float InRange = 1f;    // distance au poste pour agir (jamais plus de ~1,5 m)
         private const float TeleportAfter = 10f;
         private const int TrServe = 1, TrFire = 2, TrRam = 3, TrLoad = 4;
+        private const float MaxElevation = 15f, MinElevation = -5f;
 
         private readonly Ship _ship;
         private readonly NavalCannon _cannon;
@@ -50,6 +52,25 @@ namespace HoldfastCommander
             if (!_manned) return;
             _manned = false;
             if (bot.Alive && bot.PlayerId >= 0) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 4, 0);
+        }
+
+        // Vise la coque du navire ennemi le plus proche dans l'arc. Direction calculée dans le repère de la pièce : la gîte et le
+        // tangage sont compensés. Faux si aucune cible.
+        private bool Aim(Bot bot)
+        {
+            if (!NavalCrew.TryTarget(_ship, _cannon, out var target)) return false;
+            var muzzle = _cannon.Body.position;
+            var flat = new Vector3(target.x - muzzle.x, 0f, target.z - muzzle.z);
+            var dist = flat.magnitude;
+            if (dist < 1f) return false;
+            var e = NavalRules.Elevation(dist, CommanderConfig.NavalElevation, MaxElevation) * Mathf.Deg2Rad;
+            var world = flat / dist * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e);
+            NavalRules.AimAngles(_cannon.Body.InverseTransformDirection(world), out var yaw, out var up);
+            yaw = Mathf.Clamp(yaw, -CommanderConfig.NavalArc, CommanderConfig.NavalArc);
+            up = Mathf.Clamp(up, MinElevation, MaxElevation);
+            // Angle du fût : négatif = vers le haut (CannonAimer._AimArty tourne le fût de -x pour monter).
+            BotCommands.AimCannon(bot.PlayerId, _cannon.ObjectId, _ship.Id, yaw, -up);
+            return true;
         }
 
         public override bool Tick(Bot bot, float now)
@@ -110,19 +131,20 @@ namespace HoldfastCommander
             else
             {
                 if (_i == 0) { _manned = true; BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrServe); }
-                else if (_i == 1)
+                else if (_i == 1 || _i == 2)
                 {
-                    // Recontrôle avant « feu » : cessez-le-feu ou cible sortie de l'arc pendant l'attente = on garde le boulet.
-                    if (_ship.FireMode == FireMode.Hold || !NavalCrew.EnemyInArc(_ship, _cannon))
+                    // Recontrôle : cessez-le-feu ou cible sortie de l'arc pendant l'attente = on garde le boulet.
+                    if (_ship.FireMode == FireMode.Hold || !NavalCrew.EnemyInArc(_ship, _cannon) || !Aim(bot))
                     {
                         Leave(bot);
                         _seq = -1;
                         _cannon.Ready = true;
                         return false;
                     }
-                    BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrFire);
+                    // _i 1 : la pièce pivote ; _i 2 : visée reprise (la cible a bougé en 5 s) puis feu dans la même image.
+                    if (_i == 2) BotCommands.InteractShip(bot.PlayerId, _cannon.ObjectId, _ship.Id, 1, TrFire);
                 }
-                else if (_i == 2) Leave(bot);
+                else if (_i == 3) Leave(bot);
                 else { _seq = 0; _i = 0; _next = now; return false; }
             }
             _i++;
