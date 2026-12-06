@@ -24,6 +24,9 @@ namespace HoldfastCommander
         public static float ChargePercent;
         /// <summary>Humains en jeu nécessaires au déclenchement par pourcentage.</summary>
         public static int ChargeMinPlayers = 10;
+        /// <summary>Pas de déclenchement au pourcentage avant ce temps de manche (CMD:charge_generale_pourcent_debut, s) : en début de
+        /// manche les joueurs à l'écran d'apparition comptent comme morts (vu en jeu : « 3/13 vivants » à 2 min), z104.</summary>
+        public static float ChargePercentStart = 300f;
         /// <summary>Compte à rebours annoncé avant la charge (s).</summary>
         public static float ChargeDelay = 30f;
         /// <summary>Début des tirs d'artillerie (s de manche), 0 = le mod n'y touche pas.</summary>
@@ -72,6 +75,7 @@ namespace HoldfastCommander
                 case "charge_generale_temps": ChargeTime = CommanderConfig.ParseFloat(key, value, 0f, 36000f, ChargeTime); return true;
                 case "charge_generale_pourcent": ChargePercent = CommanderConfig.ParseFloat(key, value, 0f, 100f, ChargePercent); return true;
                 case "charge_generale_min": ChargeMinPlayers = CommanderConfig.ParseInt(key, value, 1, 500, ChargeMinPlayers); return true;
+                case "charge_generale_pourcent_debut": ChargePercentStart = CommanderConfig.ParseFloat(key, value, 0f, 7200f, ChargePercentStart); return true;
                 case "charge_generale_delai": ChargeDelay = CommanderConfig.ParseFloat(key, value, 0f, 300f, ChargeDelay); return true;
                 case "arty_debut": ArtyStart = CommanderConfig.ParseFloat(key, value, 0f, 36000f, ArtyStart); return true;
                 case "arty_contre_arty": ArtyOnArty = CommanderConfig.ParseFloat(key, value, 0f, 36000f, ArtyOnArty); return true;
@@ -157,16 +161,26 @@ namespace HoldfastCommander
                 _nextCheck = now + 1f;
                 string why = null;
                 if (ChargeTime > 0f && t >= ChargeTime - ChargeDelay) why = "temps";
-                else if (ChargePercent > 0f)
+                else if (ChargePercent > 0f && t >= ChargePercentStart)
                 {
-                    int total = 0, alive = 0;
+                    // Par camp (règle affichée : « quand un camp a moins de N % de joueurs en vie ») ; ChargeMinPlayers = humains en jeu.
+                    int total = 0;
+                    var camps = new System.Collections.Generic.Dictionary<int, int[]>();
                     foreach (var p in Players.All)
                     {
                         if (p.IsBot || LineManager.IsOurBot(p.Id) || p.Faction == GameIds.FactionCountry.None) continue;
                         total++;
-                        if (p.Alive) alive++;
+                        if (!camps.TryGetValue(p.Faction, out var c)) camps[p.Faction] = c = new int[2];
+                        c[0]++;
+                        if (p.Alive) c[1]++;
                     }
-                    if (total >= ChargeMinPlayers && alive * 100f < ChargePercent * total) why = alive + "/" + total + " vivants";
+                    if (total >= ChargeMinPlayers)
+                        foreach (var kv in camps)
+                            if (kv.Value[0] >= 2 && kv.Value[1] * 100f < ChargePercent * kv.Value[0])
+                            {
+                                why = "camp " + kv.Key + " : " + kv.Value[1] + "/" + kv.Value[0] + " vivants";
+                                break;
+                            }
                 }
                 if (why == null) return;
                 _chargeAt = now + ChargeDelay;

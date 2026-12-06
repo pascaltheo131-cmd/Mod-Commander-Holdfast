@@ -1270,7 +1270,8 @@ namespace HoldfastCommander
                 line.KickAfterDisperse = true;
                 line.SuccessionEndsAt = now + WaitForLeader;
                 Orphans.Add(line);
-                if (line.IsCavalry) line.Halt(now);
+                // Escadron en pleine charge : il la finit sur sa cible sans son officier (z104) ; sinon il l'attend sur place.
+                if (line.IsCavalry && line.Mode != LineMode.Charge) line.Halt(now);
                 if (crewRevive)
                 {
                     PendingRevives[c.PlayerId] = new ReviveTry { At = now + ReviveDelay };

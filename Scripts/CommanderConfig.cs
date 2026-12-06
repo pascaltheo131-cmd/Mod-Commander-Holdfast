@@ -106,7 +106,6 @@ namespace HoldfastCommander
         public static bool Naval => NavalForced ?? NavalRound;
         public static bool? NavalForced;
         public static bool NavalRound;
-        public static bool IsNavalMode(int gameplayMode) => gameplayMode == 6 || gameplayMode == 7;
         /// <summary>Portée de tir des canons de navire, en mètres (CMD:naval_portee).</summary>
         public static float NavalRange = 300f;
         /// <summary>Demi-arc de tir horizontal des canons, en degrés (CMD:naval_arc).</summary>

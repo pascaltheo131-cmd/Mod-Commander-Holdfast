@@ -473,13 +473,15 @@ Infractions comptées par joueur humain pour la manche seulement (remises à zé
 | `fol_rayon` | `5` | Rayon en mètres (0,5 à 50), mesuré au sol. |
 | `fol_gifle` | `10` | Dégâts de la gifle admin donnée à chaque tir hors ligne (0 à 100 ; 0 = pas de gifle), en plus de l'échelle `sanctions` : le joueur est interrompu dès le premier tir (z102). Admins exemptés. |
 | `charge_generale_temps` | `0` | Charge générale à cet instant de la manche (s) ; le compte à rebours commence `charge_generale_delai` s avant. 0 = jamais. |
-| `charge_generale_pourcent` | `0` | Charge générale quand la part d'humains vivants passe sous ce pourcentage. 0 = jamais. |
+| `charge_generale_pourcent` | `0` | Charge générale quand la part d'humains vivants d'un camp passe sous ce pourcentage (camp de 2 humains au moins). 0 = jamais. |
+| `charge_generale_pourcent_debut` | `300` | Pas de déclenchement au pourcentage avant ce temps de manche (s) : en début de manche, les joueurs à l'écran d'apparition comptent comme morts (z104). |
 | `charge_generale_min` | `10` | Humains en jeu nécessaires au déclenchement par pourcentage. |
 | `charge_generale_delai` | `30` | Compte à rebours annoncé (s). |
 | `cavalerie_ratio` | `5` | Un cavalier joueur (Hussar, Dragoon) pour N joueurs de son camp, au moins 1. Au-delà, le joueur est tué à l'apparition et invité à changer de classe (admins exemptés). 0 = pas de limite. |
 | `cavalerie_taille` | `8` | Cavaliers bots d'un escadron (Hussard, Dragon). Borné par `maxperofficer`. |
 | `cavalerie_quota` | `-1` | Bots cumulés par cavalier joueur et par manche. -1 = `quotaofficier` ; 0 = pas de quota. |
 | `cavalerie_charge_debut` | `60` | Pas de charge de cavalerie bot avant ce temps de manche (s). |
+| `cavalerie_engage` | `15` | Charge automatique : l'officier d'un escadron arrivé à cette distance (m) d'une ligne ennemie (bot ou officier) lance la charge sur elle. 0 = désactivé. Officier tué en pleine charge : l'escadron finit la charge (z104). |
 | `levee_manuelle` | -1 | Secondes de manche à partir desquelles `!ligne` est permis, avant la levée automatique de `levee_attente` (ex. 90 = 16:30 sur une manche de 18:00). Annonce publique à l'ouverture. -1 = comme `levee_attente`. |
 | `levee_auto` | `false` | Levée automatique (désactivée par défaut : les officiers tapent `!ligne` ou `!skirm`). Si `true` : 2 s après l'apparition d'un officier d'infanterie (ligne de `levee_auto_taille` hommes de la classe par défaut) ou d'un Hussar/Dragoon (escadron de 8), s'il n'a pas déjà une ligne ; à l'ouverture des levées (`levee_attente`), tout officier sans ligne reçoit ses hommes. Les plafonds, quotas et refus habituels s'appliquent. |
 | `tirailleurs_nombre` | `9` | Tirailleurs levés par `!skirm` (infanterie légère, sinon carabiniers si la faction n'en a pas), sans porte-drapeau, tambour ni médecin. Ligne ordinaire : l'officier la place avec les ordres habituels (former, suivre, tir) ; elle se forme sur un rang en ordre dispersé : écart d'un à deux hommes entre voisins et décalage avant/arrière d'un demi-pas à un pas, tirés au hasard à chaque ordre de formation ; chaque tirailleur s'accroupit dès qu'il est à sa place et se relève pour marcher. Mêmes plafonds, quotas et délais que `!ligne`. |
