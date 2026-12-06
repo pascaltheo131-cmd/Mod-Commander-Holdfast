@@ -121,7 +121,8 @@ namespace HoldfastCommander
 
         // Bot d'équipage à plus de OverboardDistance m du centre du navire (tombé à l'eau, ou apparu ailleurs alors que le navire
         // filait) : replacé à son poste, au plus une fois par OverboardRetry s (z88).
-        private const float OverboardDistance = 22f;
+        // 30 m comme ShipOfPlayer : à 22 m, Augustin Simon #29 était « replacé » toutes les 3 s à 22,0 m (poste ou pont jusque-là), z91.
+        private const float OverboardDistance = 30f;
         private const float OverboardRetry = 3f;
         private static readonly Dictionary<Bot, float> _overboardAt = new Dictionary<Bot, float>();
 
@@ -136,7 +137,7 @@ namespace HoldfastCommander
                 if (d <= OverboardDistance) continue;
                 if (_overboardAt.TryGetValue(b, out var last) && now - last < OverboardRetry) continue;
                 _overboardAt[b] = now;
-                var to = TryPost(s, b, out var post) ? post : centre + Vector3.up * 2f;
+                var to = TryPost(s, b, out var post) && Line.Flat(post - centre).magnitude < OverboardDistance ? post : centre + Vector3.up * 2f;
                 ServerConsole.TeleportToPosition(b.PlayerId, to + Vector3.up * 0.5f);
                 CmdLog.Info("[NAV] " + b.Name + " #" + b.PlayerId + " à " + ServerConsole.Num(d) + " m du navire " + s.Id
                     + " (hauteur " + ServerConsole.Num(pos.y - centre.y) + " m) : replacé à bord.");
