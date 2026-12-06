@@ -537,7 +537,7 @@ mod_variable CMD:drapeau_limite:40
 | `naval_arc` | 30 (5 à 60) | Demi-arc de tir horizontal des canons (°). |
 | `naval_hausse` | 3 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |
 | `naval_dispersion` | 0.8 (0 à 10) | Erreur de visée des canonniers bots : à chaque tir, direction et hausse décalées au hasard entre ± cette valeur (°). 0 = tir parfait ; plus grand = plus de boulets à l'eau, surtout de loin. |
-| `naval_canonniers_max` | 25 (1 à 60) | Canonniers bots maximum par navire (un par canon en dessous). Sur la frégate (50 canons), ils servent le bord choisi par le capitaine et changent de bord avec lui. |
+| `naval_canonniers_max` | 60 (1 à 60) | Canonniers bots maximum par navire (un par canon en dessous ; frégate 50 canons = 50). Moins de canonniers que de canons : ils servent le bord choisi par le capitaine et changent de bord avec lui. |
 | `naval_navires` | 5 (0 à 20) | Navires minimum sur l'eau en mode naval : le mod complète ceux de la carte (type au hasard, camp qui en a le moins). 0 = rien. |
 | `naval_navires_delai` | 30 (s) | Après un naufrage, délai avant qu'un nouveau navire apparaisse dans ce camp. |
 | `naval_navires_types` | tous (sauf 1914) | Types tirés au hasard, séparés par des virgules : Schooner8Gun, Schooner2Gun, Corvette8Gun, Brigsloop13Gun, Frigate50Gun, Gunboat, Rocketboat, Rowboat, SchoonerLanding. |

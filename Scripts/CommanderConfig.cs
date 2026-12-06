@@ -112,8 +112,8 @@ namespace HoldfastCommander
         public static float NavalSpread = 0.8f;
         /// <summary>Flotte (z95) : navires minimum sur l'eau (0 = pas de complément), délai après un naufrage, types tirés au hasard.</summary>
         public static int NavalFleetMin = 5;
-        /// <summary>Canonniers maximum par navire (z96) : frégate 50 canons -> 25, qui servent le bord choisi par le capitaine.</summary>
-        public static int NavalGunnersMax = 25;
+        /// <summary>Canonniers maximum par navire : un par canon, frégate 50 canons comprise (z98).</summary>
+        public static int NavalGunnersMax = 60;
         public static float NavalFleetDelay = 30f;
         public static string[] NavalFleetTypes = { "Schooner8Gun", "Schooner2Gun", "Corvette8Gun", "Brigsloop13Gun", "Frigate50Gun",
             "Gunboat", "Rocketboat", "Rowboat", "SchoonerLanding" };

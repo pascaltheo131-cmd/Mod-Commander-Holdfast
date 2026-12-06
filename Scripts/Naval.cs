@@ -91,7 +91,7 @@ namespace HoldfastCommander
             return -1;
         }
 
-        /// <summary>Canonniers voulus : un par canon, au plus naval_canonniers_max (frégate 50 canons : 25).</summary>
+        /// <summary>Canonniers voulus : un par canon, au plus naval_canonniers_max (60 : frégate 50 canons = 50).</summary>
         public static int WantGunners(Ship s) => Mathf.Min(s.Cannons.Count, CommanderConfig.NavalGunnersMax);
 
         public static void Clear()
