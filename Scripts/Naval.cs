@@ -52,7 +52,7 @@ namespace HoldfastCommander
         public List<Transform> RepairSpots = new List<Transform>();
         public Transform Wheel;
         public int SideLogged;
-        public MonoBehaviour ShipCommon; // composant du jeu, trouvé à la première lecture du bord
+        public int Side; // bord choisi par le capitaine (Naval.ActiveSide)
         public readonly List<RepairJob> Repairs = new List<RepairJob>();
     }
 
@@ -63,15 +63,31 @@ namespace HoldfastCommander
         // Appelé quand un navire coule (Task 4 : retire l'équipage).
         public static Action<Ship> OnSunk = NavalCrew.Remove;
 
-        // Id d'objet d'un canon : propriété ItemIndex de son composant interactif du jeu (id des commandes « interactableObject »,
-        // ServerGlobalInteractableObjectManager), lue par réflexion : vaut pour tous les navires (z96). -1 si absent.
-        private static int ItemIndex(Transform t)
+        // Id d'objet des composants interactifs du navire (id des commandes « interactableObject ») : position dans
+        // ShipObjectReferenceManager.allInteractableObjectsArray (InteractableObjectCollection.InitializeObjects). Lu par
+        // JsonUtility (références = instanceID) : System.Reflection est refusé par la vérification du SDK (z97).
+        private static Dictionary<int, int> ItemIndexes(Transform root)
         {
-            foreach (var m in t.GetComponents<MonoBehaviour>())
+            var map = new Dictionary<int, int>();
+            foreach (var m in root.GetComponentsInChildren<MonoBehaviour>(true))
             {
-                var prop = m != null ? m.GetType().GetProperty("ItemIndex") : null;
-                if (prop != null) return System.Convert.ToInt32(prop.GetValue(m, null));
+                if (m == null || !m.ToString().Contains("ShipObjectReferenceManager")) continue;
+                var ids = NavalRules.InstanceIds(JsonUtility.ToJson(m), "allInteractableObjectsArray");
+                if (ids == null) continue;
+                for (var n = 0; n < ids.Count; n++)
+                    if (ids[n] != 0 && !map.ContainsKey(ids[n])) map[ids[n]] = n;
+                break;
             }
+            return map;
+        }
+
+        private static int ItemIndex(Transform t, Dictionary<int, int> map)
+        {
+            int idx;
+            foreach (var m in t.GetComponents<MonoBehaviour>())
+                if (m != null && map.TryGetValue(m.GetInstanceID(), out idx)) return idx;
+            foreach (var m in t.GetComponentsInChildren<MonoBehaviour>(true))
+                if (m != null && map.TryGetValue(m.GetInstanceID(), out idx)) return idx;
             return -1;
         }
 
@@ -90,9 +106,11 @@ namespace HoldfastCommander
             var s = new Ship { Id = id, Body = body, Faction = faction, Type = type };
             if (body != null) FindSpots(s, body.transform);
             var ids = new System.Text.StringBuilder();
+            var map = body != null ? ItemIndexes(body.transform) : new Dictionary<int, int>();
+            if (map.Count == 0) CmdLog.Info("[NAV] Navire " + id + " : liste des objets interactifs introuvable, aucun canon.");
             foreach (var t in s.GunSpots)
             {
-                var oid = t != null ? ItemIndex(t) : -1;
+                var oid = t != null ? ItemIndex(t, map) : -1;
                 if (oid < 0) continue;
                 s.Cannons.Add(new NavalCannon { ObjectId = oid, Body = t });
                 if (ids.Length < 120) ids.Append(ids.Length > 0 ? "," : "").Append(oid);
@@ -115,20 +133,9 @@ namespace HoldfastCommander
             }
         }
 
-        // Bord des ordres de canons du capitaine (ShipCommon.ActiveShipGunsOrderSide, posé par le jeu selon où le capitaine
-        // regarde quand il donne « Chargez », « Feu » ou « Feu à volonté ») : 0 aucun, 1 gauche, 2 droite. Lu par réflexion (z94).
-        private static System.Reflection.PropertyInfo _sideProp;
-        public static int ActiveSide(Ship s)
-        {
-            if (s.Body == null) return 0;
-            if (s.ShipCommon == null)
-                foreach (var m in s.Body.GetComponentsInChildren<MonoBehaviour>(true))
-                    if (m != null && m.GetType().Name == "ShipCommon") { s.ShipCommon = m; break; }
-            if (s.ShipCommon == null) return 0;
-            if (_sideProp == null) _sideProp = s.ShipCommon.GetType().GetProperty("ActiveShipGunsOrderSide");
-            if (_sideProp == null) return 0;
-            return System.Convert.ToInt32(_sideProp.GetValue(s.ShipCommon, null));
-        }
+        // Bord des ordres de canons du capitaine : 0 aucun, 1 gauche, 2 droite. Posé à l'ordre par NavalCrew.OnCaptainOrder
+        // depuis la caméra du capitaine, comme le jeu (ClientHighCommandOrderManager) : sans réflexion, refusée par le SDK (z97).
+        public static int ActiveSide(Ship s) => s.Side;
 
         public static string SideName(int side) => side == 1 ? "bâbord" : side == 2 ? "tribord" : "les deux bords";
 

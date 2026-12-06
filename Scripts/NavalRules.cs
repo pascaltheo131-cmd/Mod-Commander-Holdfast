@@ -109,6 +109,30 @@ namespace HoldfastCommander
         public static int FleetFaction(int a, int countA, int b, int countB) => countB < countA ? b : a;
 
         // Bord choisi par le capitaine (ShipSide du jeu : 0 aucun = les deux, 1 gauche, 2 droite) ; dotRight = axe du canon · droite du navire.
+        // instanceID d'un tableau de références Unity dans un JsonUtility.ToJson (« "nom":[{"instanceID":12},...] »), dans l'ordre,
+        // entrées vides (0) comprises pour garder les index. null si le tableau est absent.
+        public static List<int> InstanceIds(string json, string field)
+        {
+            var key = "\"" + field + "\":[";
+            var i = json.IndexOf(key);
+            if (i < 0) return null;
+            i += key.Length;
+            var end = json.IndexOf(']', i);
+            if (end < 0) return null;
+            var ids = new List<int>();
+            foreach (var part in json.Substring(i, end - i).Split('}'))
+            {
+                var c = part.IndexOf("instanceID\":");
+                if (c < 0) continue;
+                int id;
+                ids.Add(int.TryParse(part.Substring(c + 12).Trim(), out id) ? id : 0);
+            }
+            return ids;
+        }
+
+        // Bord regardé par le capitaine (jeu : SignedAngle(avant navire, caméra) >= 0 → gauche) ; dotRight = caméra · droite du navire.
+        public static int LookSide(float dotRight) => dotRight > 0f ? 2 : 1;
+
         public static bool SideAllows(int side, float dotRight)
         {
             return side == 1 ? dotRight < 0f : side == 2 ? dotRight > 0f : true;

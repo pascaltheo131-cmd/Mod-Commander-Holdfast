@@ -228,6 +228,9 @@ namespace HoldfastCommander
             if (p == null || p.IsBot || !p.Alive || p.Class != GameIds.PlayerClass.NavalCaptain) return;
             var s = Naval.ShipOfPlayer(p);
             if (s == null || s.Faction != p.Faction) return;
+            if ((order == 19 || order == 20 || order == 29) && s.Body != null)
+                s.Side = p.CameraForward.sqrMagnitude > 0.1f ? NavalRules.LookSide(Vector3.Dot(p.CameraForward, s.Body.transform.right)) : 0;
+            if (order == 19) { CmdLog.Info("[NAV] Navire " + s.Id + " : ordre 19, " + Naval.SideName(s.Side) + "."); return; }
             if (order == 29) s.FireMode = FireMode.AtWill;
             else if (order == 30)
             {
