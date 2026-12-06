@@ -18,6 +18,9 @@ namespace HoldfastCommander
         /// <summary>Gifle admin à chaque tir hors ligne (CMD:fol_gifle, dégâts ; 0 = aucune), en plus de l'échelle des sanctions :
         /// interrompt le joueur dès le premier tir (vu en jeu : avertir puis public laissaient tirer), z102.</summary>
         public static int FolSlap = 10;
+        /// <summary>FIC, tir en mêlée (CMD:fic) : pas de tir pour l'officier ni les joueurs à moins de FolRadius m d'une ligne de leur
+        /// camp dont un bot se bat ; ordres de tir de cette ligne refusés. Sanction : gifle FolSlap + échelle (z105).</summary>
+        public static bool FicEnabled;
         /// <summary>Instant (s de manche) de la charge générale, 0 = jamais au temps.</summary>
         public static float ChargeTime;
         /// <summary>Part (%) d'humains vivants sous laquelle la charge part, 0 = jamais.</summary>
@@ -70,6 +73,7 @@ namespace HoldfastCommander
                 case "fol": FolEnabled = CommanderConfig.ParseBool(key, value, FolEnabled); return true;
                 case "fol_rayon": FolRadius = CommanderConfig.ParseFloat(key, value, 0.5f, 50f, FolRadius); return true;
                 case "fol_gifle": FolSlap = CommanderConfig.ParseInt(key, value, 0, 100, FolSlap); return true;
+                case "fic": FicEnabled = CommanderConfig.ParseBool(key, value, FicEnabled); return true;
                 // Ancienne règle (voisins de n'importe quelle classe, z77 et avant) : clés encore présentes dans les configs, ignorées.
                 case "fol_min": case "fol_exempt": return true;
                 case "charge_generale_temps": ChargeTime = CommanderConfig.ParseFloat(key, value, 0f, 36000f, ChargeTime); return true;
@@ -231,6 +235,14 @@ namespace HoldfastCommander
             if (GeneralChargeActive && p.Weapon != null && p.Weapon.IndexOf("Pistol", System.StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 Discipline.Offend(playerId, "tir au pistolet pendant la charge générale");
+                return;
+            }
+            if (FicEnabled && p.Class != GameIds.PlayerClass.Cannoneer && p.TryGetPosition(out var fp)
+                && LineManager.AlliedLineInMelee(playerId, p.Faction, fp, FolRadius) is Line melee)
+            {
+                var fic = "tir pendant la mêlée de la ligne de " + melee.Owner.Name;
+                if (FolSlap > 0) Discipline.Slap(playerId, FolSlap, fic);
+                Discipline.Offend(playerId, fic);
                 return;
             }
             if (!FolEnabled) return;

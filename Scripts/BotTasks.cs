@@ -277,6 +277,7 @@ namespace HoldfastCommander
     public class ChargeTask : BotTask
     {
         public override string Name => "charge";
+        public bool Striking => _striking;
 
         private const float ChaseRadius = 25f;
         // Cible fixée : poursuivie jusqu'à cette distance.
@@ -556,6 +557,7 @@ namespace HoldfastCommander
     public class MeleeDefendTask : BotTask
     {
         public override string Name => "défense en mêlée";
+        public bool Striking => _striking;
 
         // Ennemi pris en compte autour de l'endroit où le bot a été attaqué (pas autour du bot : il ne poursuit pas).
         private const float DefendRadius = 4f;

@@ -2917,6 +2917,20 @@ namespace HoldfastCommander
         public static Bot GetBot(int playerId) => BotsByPlayer.TryGetValue(playerId, out var bot) ? bot : null;
 
         /// <summary>Un bot vivant d'une ligne du mod de ce camp à moins de radius m (au sol) ? anyLine : le camp a au moins une ligne.</summary>
+        /// <summary>Ligne de ce camp engagée en mêlée dont le joueur est l'officier, ou dont un bot est à moins de radius m (FIC).</summary>
+        public static Line AlliedLineInMelee(int playerId, int faction, Vector3 position, float radius)
+        {
+            var r2 = radius * radius;
+            foreach (var line in AllActiveLines())
+            {
+                if (line.Ended || line.Faction != faction || line.IsNaval || !line.InMelee) continue;
+                if (line.Owner != null && !line.Owner.IsAi && line.Owner.PlayerId == playerId) return line;
+                foreach (var b in line.Bots)
+                    if (b.Alive && b.PlayerId >= 0 && b.TryGetPosition(out var bp) && Line.Flat(bp - position).sqrMagnitude <= r2) return line;
+            }
+            return null;
+        }
+
         public static bool NearAlliedLine(int faction, Vector3 position, float radius, out bool anyLine)
         {
             var r2 = radius * radius;
