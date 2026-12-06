@@ -356,7 +356,9 @@ namespace HoldfastCommander
         public static bool AddNavalBot(Line line, NavalRole role)
         {
             if (Cap - PlayerBots() <= 0) return false;
-            var cls = role == NavalRole.Musician ? GameIds.PlayerClass.Musician : GameIds.PlayerClass.NavalSailor;
+            // Réparateur en NavalSailor2 (Able Seaman) : le NavalSailor n'a pas le marteau (switchWeapon refusé, essai z90).
+            var cls = role == NavalRole.Musician ? GameIds.PlayerClass.Musician
+                : role == NavalRole.Repairer ? GameIds.PlayerClass.NavalSailor2 : GameIds.PlayerClass.NavalSailor;
             var bot = new Bot(line, BotRole.Line, cls, -1) { NavalRole = role };
             line.Add(bot);
             Enqueue(bot);

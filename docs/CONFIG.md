@@ -536,7 +536,7 @@ mod_variable CMD:drapeau_limite:40
 | `naval_portee` | 300 (50 à 800) | Portée de tir des canons de navire (m). |
 | `naval_arc` | 30 (5 à 60) | Demi-arc de tir horizontal des canons (°). |
 | `naval_hausse` | 3 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |
-| `naval_dispersion` | 1.2 (0 à 10) | Erreur de visée des canonniers bots : à chaque tir, direction et hausse décalées au hasard entre ± cette valeur (°). 0 = tir parfait ; plus grand = plus de boulets à l'eau, surtout de loin. |
+| `naval_dispersion` | 0.8 (0 à 10) | Erreur de visée des canonniers bots : à chaque tir, direction et hausse décalées au hasard entre ± cette valeur (°). 0 = tir parfait ; plus grand = plus de boulets à l'eau, surtout de loin. |
 | `naval_reparateurs` | 2 (0 à 4) | Réparateurs par navire. |
 | `naval_remplacement` | 5 (0 à 120) | Délai avant remplacement d'un membre d'équipage mort (s). |
 
@@ -548,7 +548,7 @@ mod_variable CMD:naval:true
 mod_variable CMD:naval_portee:300
 mod_variable CMD:naval_arc:30
 mod_variable CMD:naval_hausse:3
-mod_variable CMD:naval_dispersion:1.2
+mod_variable CMD:naval_dispersion:0.8
 mod_variable CMD:naval_reparateurs:2
 mod_variable CMD:naval_remplacement:5
 ```

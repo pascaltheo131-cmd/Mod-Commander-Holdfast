@@ -125,6 +125,8 @@ namespace HoldfastCommander
         private const float OverboardDistance = 30f;
         private const float OverboardRetry = 3f;
         private static readonly Dictionary<Bot, float> _overboardAt = new Dictionary<Bot, float>();
+        private static readonly Dictionary<Bot, int> _overboardTries = new Dictionary<Bot, int>();
+        private const int OverboardMaxTries = 5; // la téléportation restait sans effet sur certains (Stephen Martin #19 à 71 m), z92
 
         private static void TickOverboard(Ship s, float now)
         {
@@ -134,13 +136,17 @@ namespace HoldfastCommander
             {
                 if (!b.Alive || b.PlayerId < 0 || !b.TryGetPosition(out var pos)) continue;
                 var d = Line.Flat(pos - centre).magnitude;
-                if (d <= OverboardDistance) continue;
+                if (d <= OverboardDistance) { _overboardTries.Remove(b); continue; }
+                _overboardTries.TryGetValue(b, out var tries);
+                if (tries >= OverboardMaxTries) continue;
                 if (_overboardAt.TryGetValue(b, out var last) && now - last < OverboardRetry) continue;
                 _overboardAt[b] = now;
+                _overboardTries[b] = tries + 1;
                 var to = TryPost(s, b, out var post) && Line.Flat(post - centre).magnitude < OverboardDistance ? post : centre + Vector3.up * 2f;
                 ServerConsole.TeleportToPosition(b.PlayerId, to + Vector3.up * 0.5f);
                 CmdLog.Info("[NAV] " + b.Name + " #" + b.PlayerId + " à " + ServerConsole.Num(d) + " m du navire " + s.Id
-                    + " (hauteur " + ServerConsole.Num(pos.y - centre.y) + " m) : replacé à bord.");
+                    + " (hauteur " + ServerConsole.Num(pos.y - centre.y) + " m) : replacé à bord"
+                    + (tries + 1 >= OverboardMaxTries ? " (dernier essai)." : "."));
             }
         }
 
