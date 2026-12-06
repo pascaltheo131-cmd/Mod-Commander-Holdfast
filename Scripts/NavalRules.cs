@@ -94,6 +94,9 @@ namespace HoldfastCommander
             return ready && !human && enemyInArc && (mode == FireMode.AtWill || (mode == FireMode.Volley && volleyShot));
         }
 
+        // Camp qui reçoit le prochain navire : celui qui en a le moins (égalité : le premier).
+        public static int FleetFaction(int a, int countA, int b, int countB) => countB < countA ? b : a;
+
         // Bord choisi par le capitaine (ShipSide du jeu : 0 aucun = les deux, 1 gauche, 2 droite) ; dotRight = axe du canon · droite du navire.
         public static bool SideAllows(int side, float dotRight)
         {

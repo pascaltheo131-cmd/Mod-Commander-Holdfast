@@ -110,6 +110,11 @@ namespace HoldfastCommander
         public static float NavalElevation = 3f;
         /// <summary>Erreur de visée des canonniers bots, tirée au hasard par tir entre ± cette valeur en degrés (CMD:naval_dispersion, z86).</summary>
         public static float NavalSpread = 0.8f;
+        /// <summary>Flotte (z95) : navires minimum sur l'eau (0 = pas de complément), délai après un naufrage, types tirés au hasard.</summary>
+        public static int NavalFleetMin = 5;
+        public static float NavalFleetDelay = 30f;
+        public static string[] NavalFleetTypes = { "Schooner8Gun", "Schooner2Gun", "Corvette8Gun", "Brigsloop13Gun", "Frigate50Gun",
+            "Gunboat", "Rocketboat", "Rowboat", "SchoonerLanding" };
         /// <summary>Réparateurs par navire (CMD:naval_reparateurs).</summary>
         public static int NavalRepairers = 2;
         /// <summary>Délai de remplacement d'un membre d'équipage mort, en secondes (CMD:naval_remplacement).</summary>
@@ -386,6 +391,12 @@ namespace HoldfastCommander
                 case "naval_arc": NavalArc = ParseFloat(key, value, 5f, 60f, NavalArc); break;
                 case "naval_hausse": NavalElevation = ParseFloat(key, value, 0f, 10f, NavalElevation); break;
                 case "naval_dispersion": NavalSpread = ParseFloat(key, value, 0f, 10f, NavalSpread); break;
+                case "naval_navires": NavalFleetMin = ParseInt(key, value, 0, 20, NavalFleetMin); break;
+                case "naval_navires_delai": NavalFleetDelay = ParseFloat(key, value, 0f, 600f, NavalFleetDelay); break;
+                case "naval_navires_types":
+                    var list = value.Split(new[] { ',', ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+                    if (list.Length > 0) NavalFleetTypes = list;
+                    break;
                 case "naval_reparateurs": NavalRepairers = ParseInt(key, value, 0, 4, NavalRepairers); break;
                 case "naval_remplacement": NavalRespawn = ParseFloat(key, value, 0f, 120f, NavalRespawn); break;
                 case "retraitem": RetreatDistance = ParseFloat(key, value, 0f, 100f, RetreatDistance); break;

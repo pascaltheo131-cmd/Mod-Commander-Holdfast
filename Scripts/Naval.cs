@@ -83,6 +83,7 @@ namespace HoldfastCommander
             Ship old;
             if (Ships.TryGetValue(id, out old)) NavalCrew.Remove(old, "navire remplacé");
             Ships[id] = s;
+            NavalFleet.OnShipSpawned(faction);
             CmdLog.Info("[NAV] Navire " + id + " " + type + " " + faction + " : " + s.Cannons.Count + " canons attendus, postes : " + s.GunSpots.Count + " canons, " + s.RepairSpots.Count + " réparation, barre " + (s.Wheel != null ? "oui" : "non") + ".");
         }
 
@@ -234,6 +235,7 @@ namespace HoldfastCommander
             // Retiré d'abord : un abonné qui lève une exception ne laisse pas un navire coulé enregistré.
             Ships.Remove(s.Id);
             s.Repairs.Clear();
+            NavalFleet.OnSunk(s);
             if (OnSunk != null) OnSunk(s);
             s.Crew = null;
         }
