@@ -16,7 +16,7 @@ namespace HoldfastCommander
     {
         private const string ModVersion = "0.5.0";
         /// <summary>Date de construction, mise à jour à chaque passe (permet de voir si le Workshop est à jour).</summary>
-        private const string BuildDate = "2026-12-06z105";
+        private const string BuildDate = "2026-12-06z106";
 
         private static bool _isServer;
         private static bool _started;
@@ -263,6 +263,14 @@ namespace HoldfastCommander
         {
             if (!Active) return;
             FrameStats.Packets++;
+            // Épaule d'un joueur humain : tir empêché si une règle de ligne le lui interdit (Automod.OnHumanAim).
+            if (actionCollection != null && actionCollection.Length > 0 && !LineManager.IsOurBot(playerId))
+                for (var i = 0; i < actionCollection.Length; i++)
+                    if ((int)actionCollection[i] == GameIds.PlayerActions.StartAimingFirearm)
+                    {
+                        Guard("Visée", () => Automod.OnHumanAim(playerId, Clock.Now));
+                        break;
+                    }
             if (!LineManager.IsTracked(playerId))
             {
                 // Caméra des joueurs non suivis (capitaines) : bord des ordres de canons (NavalCrew.OnCaptainOrder). Les champs

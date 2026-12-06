@@ -21,6 +21,9 @@ namespace HoldfastCommander
         /// <summary>FIC, tir en mêlée (CMD:fic) : pas de tir pour l'officier ni les joueurs à moins de FolRadius m d'une ligne de leur
         /// camp dont un bot se bat ; ordres de tir de cette ligne refusés. Sanction : gifle FolSlap + échelle (z105).</summary>
         public static bool FicEnabled;
+        /// <summary>Tir empêché (CMD:tir_empeche) : un joueur qui épaule alors que FOL, FIC ou la charge générale le lui interdit voit
+        /// son arme rangée avant le coup (z106). La sanction au tir reste pour les coups partis quand même.</summary>
+        public static bool PreventShots = true;
         /// <summary>Instant (s de manche) de la charge générale, 0 = jamais au temps.</summary>
         public static float ChargeTime;
         /// <summary>Part (%) d'humains vivants sous laquelle la charge part, 0 = jamais.</summary>
@@ -74,6 +77,7 @@ namespace HoldfastCommander
                 case "fol_rayon": FolRadius = CommanderConfig.ParseFloat(key, value, 0.5f, 50f, FolRadius); return true;
                 case "fol_gifle": FolSlap = CommanderConfig.ParseInt(key, value, 0, 100, FolSlap); return true;
                 case "fic": FicEnabled = CommanderConfig.ParseBool(key, value, FicEnabled); return true;
+                case "tir_empeche": case "tir_empêché": PreventShots = CommanderConfig.ParseBool(key, value, PreventShots); return true;
                 // Ancienne règle (voisins de n'importe quelle classe, z77 et avant) : clés encore présentes dans les configs, ignorées.
                 case "fol_min": case "fol_exempt": return true;
                 case "charge_generale_temps": ChargeTime = CommanderConfig.ParseFloat(key, value, 0f, 36000f, ChargeTime); return true;
@@ -229,29 +233,53 @@ namespace HoldfastCommander
         /// <summary>Tir d'un humain : loin de toute ligne de bots de son camp, et pistolet pendant la charge générale.</summary>
         public static void OnShoot(int playerId, bool dryShot)
         {
-            if (dryShot || CommanderConfig.Naval) return; // règles de ligne terrestres
+            if (dryShot) return;
             var p = Players.Get(playerId);
-            if (p == null || p.IsBot || !p.Alive) return;
-            if (GeneralChargeActive && p.Weapon != null && p.Weapon.IndexOf("Pistol", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Discipline.Offend(playerId, "tir au pistolet pendant la charge générale");
-                return;
-            }
-            if (FicEnabled && p.Class != GameIds.PlayerClass.Cannoneer && p.TryGetPosition(out var fp)
-                && LineManager.AlliedLineInMelee(playerId, p.Faction, fp, FolRadius) is Line melee)
-            {
-                var fic = "tir pendant la mêlée de la ligne de " + melee.Owner.Name;
-                if (FolSlap > 0) Discipline.Slap(playerId, FolSlap, fic);
-                Discipline.Offend(playerId, fic);
-                return;
-            }
-            if (!FolEnabled) return;
-            // Canonniers et cavaliers : libres de tirer.
-            if (p.Class == GameIds.PlayerClass.Cannoneer || GameIds.IsCavalry(p.Class) || !p.TryGetPosition(out var pos)) return;
-            if (LineManager.NearAlliedLine(p.Faction, pos, FolRadius, out var anyLine) || !anyLine) return;
-            var why = "tir à plus de " + ServerConsole.Num(FolRadius) + " m d'une ligne de bots de votre camp";
-            if (FolSlap > 0) Discipline.Slap(playerId, FolSlap, why);
+            var why = ShotForbidden(p, out var slap);
+            if (why == null) return;
+            if (slap && FolSlap > 0) Discipline.Slap(playerId, FolSlap, why);
             Discipline.Offend(playerId, why);
+        }
+
+        /// <summary>
+        /// Tir interdit à ce joueur maintenant (pistolet en charge générale, FIC, FOL) : la raison, sinon null. slap : règle
+        /// sanctionnée par la gifle (FIC, FOL). Règles de ligne terrestres : rien en manche navale.
+        /// </summary>
+        private static string ShotForbidden(PlayerInfo p, out bool slap)
+        {
+            slap = false;
+            if (CommanderConfig.Naval || p == null || p.IsBot || !p.Alive) return null;
+            if (GeneralChargeActive && p.Weapon != null && p.Weapon.IndexOf("Pistol", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return "tir au pistolet pendant la charge générale";
+            if (!p.TryGetPosition(out var pos)) return null;
+            slap = true;
+            if (FicEnabled && p.Class != GameIds.PlayerClass.Cannoneer
+                && LineManager.AlliedLineInMelee(p.Id, p.Faction, pos, FolRadius) is Line melee)
+                return "tir pendant la mêlée de la ligne de " + melee.Owner.Name;
+            // FOL : canonniers et cavaliers libres de tirer.
+            if (!FolEnabled || p.Class == GameIds.PlayerClass.Cannoneer || GameIds.IsCavalry(p.Class)) return null;
+            if (LineManager.NearAlliedLine(p.Faction, pos, FolRadius, out var anyLine) || !anyLine) return null;
+            return "tir à plus de " + ServerConsole.Num(FolRadius) + " m d'une ligne de bots de votre camp";
+        }
+
+        private static readonly Dictionary<int, float> AimWarned = new Dictionary<int, float>();
+
+        /// <summary>
+        /// Joueur qui épaule (StartAimingFirearm dans son paquet) alors que le tir lui est interdit : son arme à feu est rangée
+        /// (« carbonPlayers switchWeapon Unarmed », accepté par le jeu pour tout joueur) avant qu'il tire, z106. Admins exemptés.
+        /// </summary>
+        public static void OnHumanAim(int playerId, float now)
+        {
+            if (!PreventShots) return;
+            var p = Players.Get(playerId);
+            if (p == null || p.IsAdmin) return;
+            var why = ShotForbidden(p, out _);
+            if (why == null) return;
+            var ok = BotCommands.Holster(playerId);
+            if (AimWarned.TryGetValue(playerId, out var last) && now - last < 3f) return;
+            AimWarned[playerId] = now;
+            CmdLog.Info(p.Name + " épaule : " + why + (ok ? ", arme rangée." : ", rangement refusé par le jeu."));
+            ServerConsole.Private(playerId, "Tir interdit : " + why + ". | Firing not allowed here.");
         }
 
         /// <summary>Contre-batterie trop tôt : Cannoneer tué par un Cannoneer adverse.</summary>

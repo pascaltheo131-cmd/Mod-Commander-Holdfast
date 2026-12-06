@@ -175,6 +175,9 @@ namespace HoldfastCommander
             return null;
         }
 
+        /// <summary>Range l'arme du joueur, bot ou humain (switchWeapon n'exige pas un bot : SwitchCarbonPlayerWeapon), z106.</summary>
+        public static bool Holster(int playerId) => Run("switchWeapon Unarmed " + ServerConsole.Id(playerId), false);
+
         /// <summary>Met dans les mains du bot cet objet précis de la carte (caisse de munitions : AmmoBox + son id).</summary>
         public static bool CarryItem(int playerId, string carryableType, int itemId) =>
             Run("equipCarryableItem " + carryableType + " " + ServerConsole.Id(playerId) + " " + itemId, false);
