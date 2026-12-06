@@ -15,6 +15,9 @@ namespace HoldfastCommander
         /// (CMD:fol_rayon) d'un bot d'une ligne de son camp (la sienne ou une autre). Camp sans ligne de bots : règle sans objet.</summary>
         public static bool FolEnabled;
         public static float FolRadius = 5f;
+        /// <summary>Gifle admin à chaque tir hors ligne (CMD:fol_gifle, dégâts ; 0 = aucune), en plus de l'échelle des sanctions :
+        /// interrompt le joueur dès le premier tir (vu en jeu : avertir puis public laissaient tirer), z102.</summary>
+        public static int FolSlap = 10;
         /// <summary>Instant (s de manche) de la charge générale, 0 = jamais au temps.</summary>
         public static float ChargeTime;
         /// <summary>Part (%) d'humains vivants sous laquelle la charge part, 0 = jamais.</summary>
@@ -63,6 +66,7 @@ namespace HoldfastCommander
             {
                 case "fol": FolEnabled = CommanderConfig.ParseBool(key, value, FolEnabled); return true;
                 case "fol_rayon": FolRadius = CommanderConfig.ParseFloat(key, value, 0.5f, 50f, FolRadius); return true;
+                case "fol_gifle": FolSlap = CommanderConfig.ParseInt(key, value, 0, 100, FolSlap); return true;
                 // Ancienne règle (voisins de n'importe quelle classe, z77 et avant) : clés encore présentes dans les configs, ignorées.
                 case "fol_min": case "fol_exempt": return true;
                 case "charge_generale_temps": ChargeTime = CommanderConfig.ParseFloat(key, value, 0f, 36000f, ChargeTime); return true;
@@ -219,7 +223,9 @@ namespace HoldfastCommander
             // Canonniers et cavaliers : libres de tirer.
             if (p.Class == GameIds.PlayerClass.Cannoneer || GameIds.IsCavalry(p.Class) || !p.TryGetPosition(out var pos)) return;
             if (LineManager.NearAlliedLine(p.Faction, pos, FolRadius, out var anyLine) || !anyLine) return;
-            Discipline.Offend(playerId, "tir à plus de " + ServerConsole.Num(FolRadius) + " m d'une ligne de bots de votre camp");
+            var why = "tir à plus de " + ServerConsole.Num(FolRadius) + " m d'une ligne de bots de votre camp";
+            if (FolSlap > 0) Discipline.Slap(playerId, FolSlap, why);
+            Discipline.Offend(playerId, why);
         }
 
         /// <summary>Contre-batterie trop tôt : Cannoneer tué par un Cannoneer adverse.</summary>

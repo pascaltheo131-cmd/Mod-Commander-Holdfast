@@ -471,6 +471,7 @@ Infractions comptées par joueur humain pour la manche seulement (remises à zé
 | `tue_ses_bots` | `0` | Au-delà de N bots de sa propre ligne tués par l'officier = infraction (0 = désactivé). |
 | `fol` | `false` | Tir près d'une ligne : un joueur ne peut tirer qu'à moins de `fol_rayon` m d'un bot vivant d'une ligne de bots de son camp (la sienne ou une autre) ; sinon infraction. Canonniers et cavaliers exemptés ; camp sans aucune ligne de bots : pas de contrôle (z78 ; remplace l'ancienne règle des voisins). |
 | `fol_rayon` | `5` | Rayon en mètres (0,5 à 50), mesuré au sol. |
+| `fol_gifle` | `10` | Dégâts de la gifle admin donnée à chaque tir hors ligne (0 à 100 ; 0 = pas de gifle), en plus de l'échelle `sanctions` : le joueur est interrompu dès le premier tir (z102). Admins exemptés. |
 | `charge_generale_temps` | `0` | Charge générale à cet instant de la manche (s) ; le compte à rebours commence `charge_generale_delai` s avant. 0 = jamais. |
 | `charge_generale_pourcent` | `0` | Charge générale quand la part d'humains vivants passe sous ce pourcentage. 0 = jamais. |
 | `charge_generale_min` | `10` | Humains en jeu nécessaires au déclenchement par pourcentage. |
