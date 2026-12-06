@@ -67,6 +67,47 @@ namespace HoldfastCommander
         // Id d'objet des composants interactifs du navire (id des commandes « interactableObject ») : position dans
         // ShipObjectReferenceManager.allInteractableObjectsArray (InteractableObjectCollection.InitializeObjects). Lu par
         // JsonUtility (références = instanceID) : System.Reflection est refusé par la vérification du SDK (z97).
+        private const float GunBack = 2f; // recul du poste sans exitPosition (1 m laissait le bot sur l'affût)
+        private static readonly Dictionary<int, Transform> Exits = new Dictionary<int, Transform>();
+        private static bool _exitLogged;
+
+        /// <summary>
+        /// Poste du canonnier : exitPosition du canon (où le jeu place le joueur qui vise, AttachPlayerToAimArty), lu par
+        /// JsonUtility sur les composants du canon ; sinon GunBack m derrière la pièce (z107).
+        /// </summary>
+        public static Vector3 GunPost(Transform cannon)
+        {
+            var key = cannon.GetInstanceID();
+            if (!Exits.TryGetValue(key, out var exit))
+            {
+                exit = FindExit(cannon);
+                Exits[key] = exit;
+                if (!_exitLogged)
+                {
+                    _exitLogged = true;
+                    CmdLog.Info("[NAV] Poste de canonnier : " + (exit != null
+                        ? "exitPosition du jeu, " + ServerConsole.Num(Vector3.Distance(exit.position, cannon.position)) + " m de la pièce."
+                        : "exitPosition introuvable, " + ServerConsole.Num(GunBack) + " m derrière la pièce."));
+                }
+            }
+            return exit != null ? exit.position : cannon.position - cannon.forward * GunBack;
+        }
+
+        private static Transform FindExit(Transform cannon)
+        {
+            var byId = new Dictionary<int, Transform>();
+            foreach (var t in cannon.GetComponentsInChildren<Transform>(true)) byId[t.GetInstanceID()] = t;
+            foreach (var m in cannon.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (m == null) continue;
+                var id = NavalRules.InstanceId(JsonUtility.ToJson(m), "exitPosition");
+                if (id != 0 && byId.TryGetValue(id, out var t)) return t;
+            }
+            foreach (var t in byId.Values)
+                if (t != cannon && t.name.IndexOf("exit", StringComparison.OrdinalIgnoreCase) >= 0) return t;
+            return null;
+        }
+
         private static Dictionary<int, int> ItemIndexes(Transform root)
         {
             var map = new Dictionary<int, int>();

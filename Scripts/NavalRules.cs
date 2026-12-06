@@ -136,6 +136,19 @@ namespace HoldfastCommander
             return ids;
         }
 
+        /// <summary>Référence d'objet d'un champ simple (JsonUtility : "champ":{"instanceID":N}) ; 0 si absent.</summary>
+        public static int InstanceId(string json, string field)
+        {
+            var key = "\"" + field + "\":{\"instanceID\":";
+            var i = json.IndexOf(key);
+            if (i < 0) return 0;
+            i += key.Length;
+            var end = i;
+            while (end < json.Length && (json[end] == '-' || char.IsDigit(json[end]))) end++;
+            int id;
+            return int.TryParse(json.Substring(i, end - i), out id) ? id : 0;
+        }
+
         // Bord regardé par le capitaine (jeu : SignedAngle(avant navire, caméra) >= 0 → gauche) ; dotRight = caméra · droite du navire.
         public static int LookSide(float dotRight) => dotRight > 0f ? 2 : 1;
 

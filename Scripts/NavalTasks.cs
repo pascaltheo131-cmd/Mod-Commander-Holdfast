@@ -3,7 +3,7 @@ using UnityEngine;
 namespace HoldfastCommander
 {
     /// <summary>
-    /// Canonnier d'un canon de navire (une tâche par canon, posée par NavalCrew). Marche jusqu'au poste (1 m derrière la pièce, côté
+    /// Canonnier d'un canon de navire (une tâche par canon, posée par NavalCrew). Marche jusqu'au poste (exitPosition du canon, sinon 2 m derrière la pièce, côté
     /// pont ; recalé par téléportation si > 1 m après 10 s), charge puis refoule (état Prêt), puis tire sur ordre du capitaine
     /// quand un navire ennemi est dans l'arc, en visant lui-même sa coque (direction et hausse, z84), et quitte toujours la pièce
     /// après le tir. Rien tant qu'un humain tient le canon.
@@ -110,7 +110,7 @@ namespace HoldfastCommander
         {
             if (_cannon.Body == null || !bot.TryGetPosition(out var pos)) return false;
             var axis = _cannon.Axis;
-            var post = _cannon.Body.position - axis * 1f;
+            var post = Naval.GunPost(_cannon.Body);
             var dist = Line.Flat(post - pos).magnitude;
             var yaw = Mathf.Atan2(axis.x, axis.z) * Mathf.Rad2Deg;
             // Manned mid-sequence : « tirer » et « quitter » partent sans condition de distance (le pont dérive).

@@ -84,7 +84,7 @@ namespace HoldfastCommander
             post = Vector3.zero;
             var spots = new System.Collections.Generic.List<Vector3>();
             if (b.NavalRole == NavalRole.Gunner)
-                foreach (var t in s.GunSpots) if (t != null) spots.Add(t.position - t.forward * 1f + Vector3.up * 0.5f);
+                foreach (var t in s.GunSpots) if (t != null) spots.Add(Naval.GunPost(t) + Vector3.up * 0.5f);
             if (b.NavalRole == NavalRole.Repairer)
                 foreach (var t in s.RepairSpots) if (t != null) spots.Add(t.position + Vector3.up * 0.5f);
             if (b.NavalRole == NavalRole.Musician && s.Wheel != null && s.Body != null)
