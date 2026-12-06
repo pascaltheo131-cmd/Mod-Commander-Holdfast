@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace HoldfastCommander
@@ -114,6 +115,31 @@ namespace HoldfastCommander
                 TickGunners(s, now);
                 TickRepairers(s, now);
                 TickBind(s, now);
+                TickOverboard(s, now);
+            }
+        }
+
+        // Bot d'équipage à plus de OverboardDistance m du centre du navire (tombé à l'eau, ou apparu ailleurs alors que le navire
+        // filait) : replacé à son poste, au plus une fois par OverboardRetry s (z88).
+        private const float OverboardDistance = 22f;
+        private const float OverboardRetry = 3f;
+        private static readonly Dictionary<Bot, float> _overboardAt = new Dictionary<Bot, float>();
+
+        private static void TickOverboard(Ship s, float now)
+        {
+            if (s.Body == null) return;
+            var centre = s.Body.transform.position;
+            foreach (var b in s.Crew.Bots)
+            {
+                if (!b.Alive || b.PlayerId < 0 || !b.TryGetPosition(out var pos)) continue;
+                var d = Line.Flat(pos - centre).magnitude;
+                if (d <= OverboardDistance) continue;
+                if (_overboardAt.TryGetValue(b, out var last) && now - last < OverboardRetry) continue;
+                _overboardAt[b] = now;
+                var to = TryPost(s, b, out var post) ? post : centre + Vector3.up * 2f;
+                ServerConsole.TeleportToPosition(b.PlayerId, to + Vector3.up * 0.5f);
+                CmdLog.Info("[NAV] " + b.Name + " #" + b.PlayerId + " à " + ServerConsole.Num(d) + " m du navire " + s.Id
+                    + " (hauteur " + ServerConsole.Num(pos.y - centre.y) + " m) : replacé à bord.");
             }
         }
 
