@@ -137,6 +137,7 @@ namespace HoldfastCommander
             {
                 if (j.Taker != null && j.Taker != bot && j.Taker.Alive && j.Taker.Movement is NavalRepairTask) continue;
                 if (!j.Hull && j.Part == null) continue;
+                if (!j.Hull && !Reachable(s, j, from)) continue;
                 var d = (RepairWorkPosition(s, j, from, out _) - from).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = j; }
             }
@@ -166,6 +167,22 @@ namespace HoldfastCommander
         }
 
         public const float RepairGap = 0.7f;
+        // Plus haut que ça au-dessus des pieds, le marteau ne touche pas (gréement à 13 m, haut de bord à 3 m, essai z87).
+        // shortcut: portée estimée (la portée du marteau est dans les données du jeu) ; ajuster si des pièces basses sont écartées.
+        public const float RepairReach = 2.2f;
+
+        private static readonly HashSet<RepairJob> _unreachableLogged = new HashSet<RepairJob>();
+
+        // Pièce que le marteau atteint depuis le pont (point de contact au plus RepairReach au-dessus des pieds).
+        public static bool Reachable(Ship s, RepairJob j, Vector3 from)
+        {
+            var centre = s.Body != null ? s.Body.transform.position : from;
+            var contact = RepairContact(j.Part, new Vector3(centre.x, from.y + 1.2f, centre.z));
+            var ok = contact.y - from.y <= RepairReach;
+            if (!ok && _unreachableLogged.Add(j))
+                CmdLog.Info("[NAV] Navire " + s.Id + " : " + j.Part.name + " hors d'atteinte du marteau (" + ServerConsole.Num(contact.y - from.y) + " m au-dessus), laissée.");
+            return ok;
+        }
 
         // Point le plus proche de near sur les collisionneurs actifs (non déclencheurs) de la pièce ; son pivot sinon.
         public static Vector3 RepairContact(Transform part, Vector3 near)
