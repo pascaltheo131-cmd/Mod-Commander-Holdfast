@@ -72,8 +72,10 @@ type 5 : 1 canon, 1 réparation, pas de barre).
   d'objet interactif du jeu dont `ItemIndex` est l'id utilisé par les commandes (`interactableObject …`,
   ServerGlobalInteractableObjectManager). Lu par réflexion (le mod ne référence pas HoldfastGame, comme Battery le fait
   par nom de composant). Plus de liste par type ; la goélette doit retrouver ses 8 ids actuels (contrôle).
-- **Taille d'équipage** : canonniers = min(canons, `naval_canonniers_max`, défaut 20), répartis également sur la
-  liste des canons (les deux bords) ; réparateurs = min(points de réparation, `naval_reparateurs`) ; 1 musicien.
+- **Bord choisi par le capitaine** (avant la frégate) : le jeu retient le bord que le capitaine regarde quand il donne
+  « Chargez », « Feu » ou « Feu à volonté » (`ShipCommon.ActiveShipGunsOrderSide`) ; seuls les canons de ce bord tirent.
+- **Taille d'équipage** : canonniers = min(canons, `naval_canonniers_max`, défaut 25) ; ils servent les canons du bord
+  choisi et changent de bord quand le capitaine en change (sans bord choisi : répartis sur les deux) ; réparateurs = min(points de réparation, `naval_reparateurs`) ; 1 musicien.
   Le plafond de bots du serveur et les limites d'apparition par navire (ships_spawn_detail) restent la borne réelle.
 - **Navire sans barre** (canonnière) : équipage créé à l'apparition du capitaine comme ailleurs ; les ordres de
   capitaine viennent du capitaine à bord (même règle des 30 m), pas de la barre.
@@ -81,7 +83,7 @@ type 5 : 1 canon, 1 réparation, pas de barre).
   rien de propre à la goélette.
 
 ## Réglages (CMD:)
-- `naval_canonniers_max` (défaut 20) : canonniers maximum par navire.
+- `naval_canonniers_max` (défaut 25) : canonniers maximum par navire.
 - `naval_abordage_distance` (défaut 25 m) : distance maxi entre navires pour la traversée.
 - `naval_defense_rayon` (défaut 30 m, tout le pont) : rayon d'appel des défenseurs autour de l'ennemi.
 

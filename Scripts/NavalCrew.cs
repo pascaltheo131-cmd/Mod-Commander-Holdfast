@@ -191,9 +191,11 @@ namespace HoldfastCommander
         // ---- Canonniers et ordres du capitaine ----
 
         /// <summary>Tir dégagé : un navire ennemi dans l'arc et à portée, sans navire allié plus près dans l'arc.</summary>
-        public static bool EnemyInArc(Ship s, NavalCannon c)
+        public static bool EnemyInArc(Ship s, NavalCannon c, bool checkSide = true)
         {
             if (c.Body == null) return false;
+            // Seul le bord choisi par le capitaine tire (z94).
+            if (checkSide && s.Body != null && !NavalRules.SideAllows(Naval.ActiveSide(s), Vector3.Dot(c.Axis, s.Body.transform.right))) return false;
             var enemies = new System.Collections.Generic.List<Vector3>();
             var allies = new System.Collections.Generic.List<Vector3>();
             foreach (var o in Naval.Ships.Values)
@@ -237,13 +239,14 @@ namespace HoldfastCommander
                 var n = 0;
                 foreach (var c in s.Cannons)
                 {
-                    c.Fire = c.Ready && c.HumanId < 0 && EnemyInArc(s, c);
+                    // Bord vérifié au moment du tir : à l'ordre, le jeu n'a peut-être pas encore posé le nouveau bord.
+                    c.Fire = c.Ready && c.HumanId < 0 && EnemyInArc(s, c, false);
                     if (c.Fire) n++;
                 }
                 s.FireMode = n > 0 ? FireMode.Volley : FireMode.Hold;
             }
             else return;
-            CmdLog.Info("[NAV] Navire " + s.Id + " : ordre " + order + ", mode " + s.FireMode + ".");
+            CmdLog.Info("[NAV] Navire " + s.Id + " : ordre " + order + ", mode " + s.FireMode + ", " + Naval.SideName(Naval.ActiveSide(s)) + ".");
         }
 
         // Un canon lié par canonnier vivant ; un remplaçant reprend le canon du mort. Fin de bordée : retour à Hold.

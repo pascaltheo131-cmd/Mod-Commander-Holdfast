@@ -14,7 +14,7 @@
 - Jamais de détour pour un équipage (z91) ; déplacements sur le pont par marche, sauts de navire par téléportation.
 - Aucun remplaçant pendant l'abordage du navire.
 - Jamais de frappe ni de tir sur son propre camp (`NavalRules.IsEnemy`).
-- Clés : `naval_abordage_distance` 25 m, `naval_defense_rayon` 30 m, `naval_canonniers_max` 20 (CommanderConfig + docs/CONFIG.md + ligne Describe).
+- Clés : `naval_abordage_distance` 25 m, `naval_defense_rayon` 30 m, `naval_canonniers_max` 25 (CommanderConfig + docs/CONFIG.md + ligne Describe).
 - Chaque tâche : BuildDate +1 (zNN), tests `naval-check` OK, compilation 0 erreur, commit, copie des Scripts vers le clone local.
 
 ## Review Focus
@@ -22,21 +22,29 @@
 - Navire cible coulé pendant l'abordage : fin immédiate, les bots à bord de l'épave reviennent sur le navire du capitaine.
 - Capitaine mort pendant l'abordage : l'ordre s'arrête côté jeu (OnOfficerOrderStop) ; même fin que ci-dessus.
 - Ennemi seul à bord pendant que les canonniers tirent : seuls des défenseurs le combattent, puis tout le monde reprend son poste (pas de canon abandonné pour toujours).
-- Frégate (50 canons) : au plus 20 canonniers, répartis sur les deux bords, sans dépasser le plafond de bots.
+- Frégate (50 canons) : 25 canonniers qui servent le bord choisi par le capitaine et changent de bord quand il en change, sans dépasser le plafond de bots.
 
 ---
+
+### Task 0: Choix du bord par le capitaine (fait, z94)
+
+Le jeu pose `ShipCommon.ActiveShipGunsOrderSide` (0 aucun, 1 gauche, 2 droite) selon où le capitaine regarde quand il
+donne « Chargez » (19), « Feu » (20) ou « Feu à volonté » (29). Lu par réflexion (`Naval.ActiveSide`) ;
+`NavalCrew.EnemyInArc` refuse les canons de l'autre bord (`NavalRules.SideAllows(side, axe·droite)`), contrôlé au
+moment du tir. Tests : 3 contrôles SideAllows.
 
 ### Task 1: Découverte générique des canons et taille d'équipage
 
 **Files:** Modify `Scripts/Naval.cs` (CannonIds, OnShipSpawned, FindSpots), `Scripts/NavalRules.cs`, `Scripts/NavalCrew.cs` (création d'équipage), `Scripts/CommanderConfig.cs`, `docs/CONFIG.md`. Test: `~/naval-check/Program.cs`.
 
 **Interfaces:**
-- Produces: `NavalRules.PickEvenly(int count, int n) -> int[]` (n indices croissants répartis sur 0..count-1, tous si n ≥ count) ; `CommanderConfig.NavalGunnersMax` (int, défaut 20, clé `naval_canonniers_max`, 1..60).
+- Produces: `CommanderConfig.NavalGunnersMax` (int, défaut 25, clé `naval_canonniers_max`, 1..60) ; tous les canons du navire sont enregistrés (frégate : 50) ; canonniers = min(canons, 25).
+- Produces: `NavalRules.AssignSide(int gunners, IList<int> sideOfCannon, int side) -> int[]` : pour chaque canonnier, l'index du canon qu'il sert — d'abord les canons du bord choisi (side 0 = répartis sur les deux bords), un canonnier par canon.
 
-- [ ] Step 1: tests — `PickEvenly(8,20)` = {0..7} ; `PickEvenly(50,20)` a 20 éléments distincts, premier 0, écart max entre voisins ≤ 3 ; `PickEvenly(1,20)` = {0} ; `PickEvenly(0,20)` vide.
-- [ ] Step 2: lancer `naval-check` → échec (PickEvenly absent).
-- [ ] Step 3: implémenter `PickEvenly` ; dans `OnShipSpawned`, remplacer `CannonIds(type)` par les ids lus sur chaque enfant de « Cannons » : composant dont le type a une propriété `ItemIndex` (réflexion, `GetProperty("ItemIndex")`), puis garder `PickEvenly(n, NavalGunnersMax)` ; supprimer `CannonIds`. Lier `NavalCannon.Body` directement à ce Transform (le repérage « quitter » de TickBind devient un repli si l'id n'a pas été lu).
-- [ ] Step 4: tests OK, compilation 0 erreur ; journal attendu en jeu : goélette « 8 canons attendus » avec les ids 3,4,6,8,20,21,22,23 ; frégate « 20 canons attendus ».
+- [ ] Step 1: tests AssignSide — 25 canonniers, 25 canons gauche + 25 droite, side 1 → les 25 indices sont des canons gauche ; side 2 → droite ; side 0 → 13/12 ou 12/13 ; 8 canonniers et 4+4 canons side 1 → 4 à gauche puis 4 à droite (personne sans canon) ; aucun index en double.
+- [ ] Step 2: lancer `naval-check` → échec (AssignSide absent).
+- [ ] Step 3: dans `OnShipSpawned`, remplacer `CannonIds(type)` par les ids lus sur chaque enfant de « Cannons » (composant à propriété `ItemIndex`, réflexion) et lier `NavalCannon.Body` à ce Transform ; supprimer `CannonIds`. Bord de chaque canon : signe de `axe · droite du navire`. Canonniers créés = min(canons, NavalGunnersMax). `TickGunners` : quand `Naval.ActiveSide` change, recalculer `AssignSide` et rendre à chaque canonnier un `NavalGunnerTask` sur son nouveau canon (il quitte l'ancien en gardant son boulet, marche, téléporté après 10 s comme aujourd'hui).
+- [ ] Step 4: tests OK, compilation 0 erreur ; journal attendu en jeu : goélette « 8 canons attendus » avec les ids 3,4,6,8,20,21,22,23 ; frégate « 50 canons attendus, 25 canonniers », changement de bord journalisé `[NAV] Navire N : canonniers au bord bâbord.`
 - [ ] Step 5: commit « tous les navires : canons découverts dans le modèle ».
 
 ### Task 2: État d'abordage, cible et arrêt des remplaçants

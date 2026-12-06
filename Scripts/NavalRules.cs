@@ -94,6 +94,12 @@ namespace HoldfastCommander
             return ready && !human && enemyInArc && (mode == FireMode.AtWill || (mode == FireMode.Volley && volleyShot));
         }
 
+        // Bord choisi par le capitaine (ShipSide du jeu : 0 aucun = les deux, 1 gauche, 2 droite) ; dotRight = axe du canon · droite du navire.
+        public static bool SideAllows(int side, float dotRight)
+        {
+            return side == 1 ? dotRight < 0f : side == 2 ? dotRight > 0f : true;
+        }
+
         // Poste de frappe : à gap m du point touché de la pièce, côté centre du navire, à hauteur du pont ; yaw face au point (z87).
         public static Vector3 RepairStand(Vector3 contact, Vector3 centre, float deckY, float gap, out float yaw)
         {

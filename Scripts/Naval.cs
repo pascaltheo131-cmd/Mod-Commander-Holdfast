@@ -51,6 +51,7 @@ namespace HoldfastCommander
         public List<Transform> GunSpots = new List<Transform>();
         public List<Transform> RepairSpots = new List<Transform>();
         public Transform Wheel;
+        public MonoBehaviour ShipCommon; // composant du jeu, trouvé à la première lecture du bord
         public readonly List<RepairJob> Repairs = new List<RepairJob>();
     }
 
@@ -95,6 +96,23 @@ namespace HoldfastCommander
                 else if (s.Wheel == null && t.name.StartsWith("CaptainsWheel")) s.Wheel = t;
             }
         }
+
+        // Bord des ordres de canons du capitaine (ShipCommon.ActiveShipGunsOrderSide, posé par le jeu selon où le capitaine
+        // regarde quand il donne « Chargez », « Feu » ou « Feu à volonté ») : 0 aucun, 1 gauche, 2 droite. Lu par réflexion (z94).
+        private static System.Reflection.PropertyInfo _sideProp;
+        public static int ActiveSide(Ship s)
+        {
+            if (s.Body == null) return 0;
+            if (s.ShipCommon == null)
+                foreach (var m in s.Body.GetComponentsInChildren<MonoBehaviour>(true))
+                    if (m != null && m.GetType().Name == "ShipCommon") { s.ShipCommon = m; break; }
+            if (s.ShipCommon == null) return 0;
+            if (_sideProp == null) _sideProp = s.ShipCommon.GetType().GetProperty("ActiveShipGunsOrderSide");
+            if (_sideProp == null) return 0;
+            return System.Convert.ToInt32(_sideProp.GetValue(s.ShipCommon, null));
+        }
+
+        public static string SideName(int side) => side == 1 ? "bâbord" : side == 2 ? "tribord" : "les deux bords";
 
         public static void OnShipDamaged(int id, int oldHp, int newHp)
         {
