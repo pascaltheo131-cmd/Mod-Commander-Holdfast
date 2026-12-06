@@ -64,7 +64,24 @@ Le but : un abordage jouable à deux joueurs humains (capitaines) avec des équi
 7. **Sauvetage** : la règle « à plus de 30 m du navire → replacé » vise le navire actuel de l'équipage ; suspendue
    pour les bots en traversée/combat sur le navire ennemi.
 
+## Tous les navires du jeu (demande ajoutée)
+Aujourd'hui seule la goélette (ShipType 2) a un équipage : ses 8 ids de canons sont écrits en dur (sondage z79), les
+autres types annoncent « 0 canons attendus » (frégate 50 canons type 7 : 50 postes, 3 réparation, barre ; canonnière
+type 5 : 1 canon, 1 réparation, pas de barre).
+- **Découverte générique des canons** : à l'apparition du navire, chaque enfant de « Cannons » porte un composant
+  d'objet interactif du jeu dont `ItemIndex` est l'id utilisé par les commandes (`interactableObject …`,
+  ServerGlobalInteractableObjectManager). Lu par réflexion (le mod ne référence pas HoldfastGame, comme Battery le fait
+  par nom de composant). Plus de liste par type ; la goélette doit retrouver ses 8 ids actuels (contrôle).
+- **Taille d'équipage** : canonniers = min(canons, `naval_canonniers_max`, défaut 20), répartis également sur la
+  liste des canons (les deux bords) ; réparateurs = min(points de réparation, `naval_reparateurs`) ; 1 musicien.
+  Le plafond de bots du serveur et les limites d'apparition par navire (ships_spawn_detail) restent la borne réelle.
+- **Navire sans barre** (canonnière) : équipage créé à l'apparition du capitaine comme ailleurs ; les ordres de
+  capitaine viennent du capitaine à bord (même règle des 30 m), pas de la barre.
+- Les postes (canons, réparation, barre) et l'abordage utilisent déjà les points trouvés dans le modèle du navire :
+  rien de propre à la goélette.
+
 ## Réglages (CMD:)
+- `naval_canonniers_max` (défaut 20) : canonniers maximum par navire.
 - `naval_abordage_distance` (défaut 25 m) : distance maxi entre navires pour la traversée.
 - `naval_defense_rayon` (défaut 30 m, tout le pont) : rayon d'appel des défenseurs autour de l'ennemi.
 
