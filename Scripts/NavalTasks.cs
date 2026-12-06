@@ -220,7 +220,7 @@ namespace HoldfastCommander
     {
         public override string Name => "réparateur";
 
-        private const float InRange = 1f;
+        private const float InRange = 0.5f;
         private const float TeleportAfter = 10f;
         private const float EquipDelay = 1f;
 
@@ -293,6 +293,10 @@ namespace HoldfastCommander
                 BotCommands.MeleeStrikeHigh(bot.PlayerId, true);
                 _striking = true;
                 _startedAt = now;
+                var contact = _job.Hull ? work : Naval.RepairContact(_job.Part, pos + Vector3.up * 1.2f);
+                CmdLog.Info("[NAV] Réparateur " + bot.PlayerId + " navire " + _ship.Id + " : frappe " + (_job.Hull ? "coque" : _job.Part.name)
+                    + ", pièce à " + ServerConsole.Num((contact - pos).magnitude) + " m (hauteur " + ServerConsole.Num(contact.y - pos.y) + " m), "
+                    + _job.HpLost + " PV à rendre.");
                 return false;
             }
             // Les nouvelles pertes sur la partie rallongent la réparation en cours.

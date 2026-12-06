@@ -109,7 +109,12 @@ namespace HoldfastCommander
         // Pièce abîmée. La coque (Hull_Schooner*, aussi signalée ici) est ignorée : OnShipDamaged alimente déjà l entrée coque.
         public static void OnPartDamaged(GameObject part, int partId, int shipId, int oldHp, int newHp)
         {
-            if (!CommanderConfig.Naval || part == null || newHp >= oldHp) return;
+            if (!CommanderConfig.Naval || part == null || newHp == oldHp) return;
+            if (newHp > oldHp)
+            {
+                CmdLog.Info("[NAV] Navire " + shipId + " : partie " + partId + " (" + part.name + ") réparée " + oldHp + " -> " + newHp + " PV.");
+                return;
+            }
             Ship s;
             if (!Ships.TryGetValue(shipId, out s) || part == s.Body || part.name.StartsWith("Hull_Schooner")) return;
             AddLoss(s, partId, part.transform, oldHp - newHp);
@@ -154,11 +159,27 @@ namespace HoldfastCommander
                 yaw = Mathf.Atan2(o.x, o.z) * Mathf.Rad2Deg;
                 return best.position + Vector3.up * 0.5f;
             }
-            var target = j.Part.position;
-            var step = Line.Flat(centre - target);
-            step = step.sqrMagnitude > 0.01f ? step.normalized : Vector3.zero;
-            yaw = Mathf.Atan2(-step.x, -step.z) * Mathf.Rad2Deg; // face à la partie
-            return target + step;
+            // Le pivot d'une pièce (Part.position) peut être loin de sa forme : on vise le point de ses collisionneurs le plus proche
+            // du centre du pont, là où le coup de marteau du jeu (raycast court depuis l'arme, ServerMeleeStrikeManager) la touche (z87).
+            var deck = new Vector3(centre.x, from.y + 1.2f, centre.z);
+            return NavalRules.RepairStand(RepairContact(j.Part, deck), centre, from.y, RepairGap, out yaw);
+        }
+
+        public const float RepairGap = 0.7f;
+
+        // Point le plus proche de near sur les collisionneurs actifs (non déclencheurs) de la pièce ; son pivot sinon.
+        public static Vector3 RepairContact(Transform part, Vector3 near)
+        {
+            var best = part.position;
+            var bestD = float.MaxValue;
+            foreach (var c in part.GetComponentsInChildren<Collider>(false))
+            {
+                if (!c.enabled || c.isTrigger) continue;
+                var p = c is MeshCollider m && !m.convex ? c.bounds.ClosestPoint(near) : c.ClosestPoint(near);
+                var dd = (p - near).sqrMagnitude;
+                if (dd < bestD) { bestD = dd; best = p; }
+            }
+            return best;
         }
 
         public static void Sink(Ship s)

@@ -94,6 +94,18 @@ namespace HoldfastCommander
             return ready && !human && enemyInArc && (mode == FireMode.AtWill || (mode == FireMode.Volley && volleyShot));
         }
 
+        // Poste de frappe : à gap m du point touché de la pièce, côté centre du navire, à hauteur du pont ; yaw face au point (z87).
+        public static Vector3 RepairStand(Vector3 contact, Vector3 centre, float deckY, float gap, out float yaw)
+        {
+            var toCentre = new Vector3(centre.x - contact.x, 0f, centre.z - contact.z);
+            var len = Mathf.Sqrt(toCentre.x * toCentre.x + toCentre.z * toCentre.z);
+            toCentre = len > 0.01f ? toCentre * (1f / len) : Vector3.zero;
+            yaw = Mathf.Atan2(-toCentre.x, -toCentre.z) * Mathf.Rad2Deg;
+            var stand = contact + toCentre * gap;
+            stand.y = deckY;
+            return stand;
+        }
+
         // Durée de frappe : 1 s par 10 PV perdus, au plus 30 s (spec z79 (d)).
         public static float StrikeSeconds(int hpLost)
         {
