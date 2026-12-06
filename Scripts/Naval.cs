@@ -146,31 +146,37 @@ namespace HoldfastCommander
         }
 
         // Position de travail : coque = point de réparation le plus proche de from (face vers l'extérieur) ; sinon la partie, 1 m vers le centre du navire.
-        public static Vector3 RepairWorkPosition(Ship s, RepairJob j, Vector3 from, out float yaw)
+        // Point que le marteau doit toucher : point de réparation de coque le plus proche, ou forme de la pièce (pas son pivot).
+        public static Vector3 RepairTarget(Ship s, RepairJob j, Vector3 from)
         {
-            var centre = s.Body != null ? s.Body.transform.position : Vector3.zero;
-            yaw = 0f;
+            var centre = s.Body != null ? s.Body.transform.position : from;
             if (j.Hull)
             {
                 Transform best = null;
                 foreach (var t in s.RepairSpots)
                     if (t != null && (best == null || (t.position - from).sqrMagnitude < (best.position - from).sqrMagnitude)) best = t;
-                if (best == null) return centre + Vector3.up * 2f;
-                var o = Line.Flat(best.position - centre);
-                yaw = Mathf.Atan2(o.x, o.z) * Mathf.Rad2Deg;
-                return best.position + Vector3.up * 0.5f;
+                if (best == null) return centre;
+                // Collisionneur du point s'il en a un (le pivot peut être au plancher).
+                return RepairContact(best, new Vector3(centre.x, best.position.y + 1.2f, centre.z));
             }
             // Le pivot d'une pièce (Part.position) peut être loin de sa forme : on vise le point de ses collisionneurs le plus proche
             // du centre du pont, là où le coup de marteau du jeu (raycast court depuis l'arme, ServerMeleeStrikeManager) la touche (z87).
-            var deck = new Vector3(centre.x, from.y + 1.2f, centre.z);
-            var contact = RepairContact(j.Part, deck);
+            return RepairContact(j.Part, new Vector3(centre.x, from.y + 1.2f, centre.z));
+        }
+
+        // Poste de frappe : à RepairGap m du point visé, côté centre du navire, sur le sol au niveau du point. Avant z93 le réparateur
+        // de coque se tenait debout SUR le point de réparation et frappait à côté (vu en jeu).
+        public static Vector3 RepairWorkPosition(Ship s, RepairJob j, Vector3 from, out float yaw)
+        {
+            var centre = s.Body != null ? s.Body.transform.position : from;
+            var contact = RepairTarget(s, j, from);
             var stand = NavalRules.RepairStand(contact, centre, from.y, RepairGap, out yaw);
             // Sol sous le poste au niveau de la pièce : le réparateur logé en cale montait frapper le pont par en dessous (z90).
             if (Ground.TryFind(stand, contact.y - 1f, out var floor)) stand.y = floor.y;
             return stand;
         }
 
-        public const float RepairGap = 0.7f;
+        public const float RepairGap = 0.6f;
         // Plus haut que ça au-dessus des pieds, le marteau ne touche pas (gréement à 13 m, haut de bord à 3 m, essai z87).
         // shortcut: portée estimée (la portée du marteau est dans les données du jeu) ; ajuster si des pièces basses sont écartées.
         public const float RepairReach = 2.2f;

@@ -220,7 +220,7 @@ namespace HoldfastCommander
     {
         public override string Name => "réparateur";
 
-        private const float InRange = 0.5f;
+        private const float InRange = 0.3f; // avec RepairGap : la pièce à 0,6-0,9 m devant le bot (z93)
         private const float TeleportAfter = 10f;
         private const float EquipDelay = 1f;
 
@@ -286,7 +286,8 @@ namespace HoldfastCommander
                 if (!BotCommands.SwitchWeapon(bot.PlayerId, "ConstructingHammer") && !_noHammerLogged)
                 {
                     _noHammerLogged = true;
-                    CmdLog.Info("[NAV] Réparateur " + bot.PlayerId + " navire " + _ship.Id + " : marteau refusé par le jeu (switchWeapon).");
+                    // Refusé aussi quand le marteau est déjà en main (vu en jeu : marteau tenu malgré ce message).
+                    CmdLog.Info("[NAV] Réparateur " + bot.PlayerId + " navire " + _ship.Id + " : switchWeapon marteau refusé (déjà en main ?).");
                 }
                 _hammer = true;
                 _strikeAt = now + EquipDelay;
@@ -295,7 +296,7 @@ namespace HoldfastCommander
             if (!_striking)
             {
                 if (now < _strikeAt) return false;
-                var contact = _job.Hull ? work : Naval.RepairContact(_job.Part, pos + Vector3.up * 1.2f);
+                var contact = Naval.RepairTarget(_ship, _job, pos);
                 // Regard vers la pièce : le coup part de l'arme selon la caméra (pitch > 0 = vers le bas, 2 = -60°, -1,5 = +60°).
                 var up = Mathf.Atan2(contact.y - (pos.y + 1.5f), Mathf.Max(0.1f, Line.Flat(contact - pos).magnitude)) * Mathf.Rad2Deg;
                 BotCommands.Pitch(bot.PlayerId, up < 0f ? Mathf.Min(-up, 60f) / 30f : -Mathf.Min(up, 60f) / 40f);
