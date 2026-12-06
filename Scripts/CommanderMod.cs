@@ -16,7 +16,7 @@ namespace HoldfastCommander
     {
         private const string ModVersion = "0.5.0";
         /// <summary>Date de construction, mise à jour à chaque passe (permet de voir si le Workshop est à jour).</summary>
-        private const string BuildDate = "2026-12-06z99";
+        private const string BuildDate = "2026-12-06z100";
 
         private static bool _isServer;
         private static bool _started;
@@ -261,8 +261,9 @@ namespace HoldfastCommander
             FrameStats.Packets++;
             if (!LineManager.IsTracked(playerId))
             {
-                // Caméra des capitaines non suivis : bord des ordres de canons (NavalCrew.OnCaptainOrder).
-                if (shipID.HasValue && cameraForward.HasValue && cameraForward.Value.sqrMagnitude > 0.1f)
+                // Caméra des joueurs non suivis (capitaines) : bord des ordres de canons (NavalCrew.OnCaptainOrder). Les champs
+                // du paquet n arrivent que quand ils changent : ne pas exiger shipID en même temps (z100).
+                if (cameraForward.HasValue && cameraForward.Value.sqrMagnitude > 0.1f)
                 {
                     var cp = Players.Get(playerId);
                     if (cp != null && !cp.IsBot) cp.CameraForward = cameraForward.Value.normalized;
