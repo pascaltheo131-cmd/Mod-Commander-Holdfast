@@ -32,6 +32,7 @@ namespace HoldfastCommander
         private int _await = -1;   // transition attendue du jeu, -1 si aucune
         private float _sentAt;
         private int _tries;
+        private float _yawErr, _upErr; // erreur de visée du tir en cours (tirée une fois par tir)
         private bool _manned;      // « servir » envoyé, « quitter » pas encore
 
         public NavalGunnerTask(Ship ship, NavalCannon cannon)
@@ -93,6 +94,8 @@ namespace HoldfastCommander
             var e = NavalRules.Elevation(dist, CommanderConfig.NavalElevation, MaxElevation) * Mathf.Deg2Rad;
             var world = flat / dist * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e);
             NavalRules.AimAngles(_cannon.Body.InverseTransformDirection(world), out var yaw, out var up);
+            yaw += _yawErr;
+            up += _upErr;
             yaw = Mathf.Clamp(yaw, -CommanderConfig.NavalArc, CommanderConfig.NavalArc);
             up = Mathf.Clamp(up, MinElevation, MaxElevation);
             // Angle du fût : négatif = vers le haut (CannonAimer._AimArty tourne le fût de -x pour monter).
@@ -153,6 +156,9 @@ namespace HoldfastCommander
                 _await = -1;
                 _tries = 0;
                 _next = now;
+                var spread = CommanderConfig.NavalSpread;
+                _yawErr = Random.Range(-spread, spread);
+                _upErr = Random.Range(-spread, spread);
             }
             if (now < _next) return false;
             if (_await >= 0)
