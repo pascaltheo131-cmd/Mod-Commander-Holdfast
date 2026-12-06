@@ -94,6 +94,17 @@ namespace HoldfastCommander
             return ready && !human && enemyInArc && (mode == FireMode.AtWill || (mode == FireMode.Volley && volleyShot));
         }
 
+        // Changement de bord : un canonnier assis sur un canon interdit passe sur un canon permis et libre.
+        // allowed[i] : canon i du bord choisi ; manned[i] : canon i servi. Rend (depuis, vers) ou (-1, -1).
+        public static void Reassign(IList<bool> allowed, IList<bool> manned, out int from, out int to)
+        {
+            from = -1; to = -1;
+            for (var i = 0; i < allowed.Count && to < 0; i++) if (allowed[i] && !manned[i]) to = i;
+            if (to < 0) return;
+            for (var i = 0; i < allowed.Count; i++) if (!allowed[i] && manned[i]) { from = i; return; }
+            to = -1;
+        }
+
         // Camp qui reçoit le prochain navire : celui qui en a le moins (égalité : le premier).
         public static int FleetFaction(int a, int countA, int b, int countB) => countB < countA ? b : a;
 

@@ -48,7 +48,7 @@ namespace HoldfastCommander
             // Le capitaine suivant hérite de l'équipage : jamais un deuxième.
             s.CaptainId = p.Id;
             if (HasCrew(s)) return;
-            s.Crew = LineManager.RaiseNavalCrew(s, p, s.Cannons.Count, CommanderConfig.NavalRepairers);
+            s.Crew = LineManager.RaiseNavalCrew(s, p, Naval.WantGunners(s), CommanderConfig.NavalRepairers);
             if (s.Crew == null)
             {
                 CmdLog.Info("[NAV] Navire " + s.Id + " : plafond de bots atteint, pas d'équipage.");
@@ -153,7 +153,7 @@ namespace HoldfastCommander
         // Manquants (morts, places abandonnées) remplacés NavalRespawn s après le premier manque, tous ensemble, sous le plafond de bots.
         private static void TickRespawn(Ship s, float now)
         {
-            if (!Missing(s.Crew, s.Cannons.Count, CommanderConfig.NavalRepairers, out var role)) { s.ShortSince = -1f; return; }
+            if (!Missing(s.Crew, Naval.WantGunners(s), CommanderConfig.NavalRepairers, out var role)) { s.ShortSince = -1f; return; }
             if (s.ShortSince < 0f) { s.ShortSince = now; return; }
             if (!NavalRules.RespawnDue(s.ShortSince, now, CommanderConfig.NavalRespawn)) return;
             // Bordée : tous les morts du même moment repartent ensemble (Missing compte les demandes déjà en file).
@@ -161,7 +161,7 @@ namespace HoldfastCommander
             {
                 if (!LineManager.AddNavalBot(s.Crew, role)) return; // plafond : nouvel essai à l'image suivante
                 CmdLog.Info("[NAV] Navire " + s.Id + " : remplaçant demandé (" + role + ").");
-            } while (Missing(s.Crew, s.Cannons.Count, CommanderConfig.NavalRepairers, out role));
+            } while (Missing(s.Crew, Naval.WantGunners(s), CommanderConfig.NavalRepairers, out role));
             s.ShortSince = -1f;
         }
 
@@ -253,7 +253,11 @@ namespace HoldfastCommander
         private static void TickGunners(Ship s, float now)
         {
             var volley = false;
-            foreach (var c in s.Cannons)
+            // Canons du bord choisi d'abord : sur la frégate (50 canons, 25 canonniers) l'équipage change de bord avec le capitaine.
+            var side = Naval.ActiveSide(s);
+            var order = new System.Collections.Generic.List<NavalCannon>(s.Cannons);
+            if (side != 0 && s.Body != null) order.Sort((x, y) => Allowed(s, y, side).CompareTo(Allowed(s, x, side)));
+            foreach (var c in order)
             {
                 if (c.Fire) volley = true;
                 if (c.Body == null || (c.Gunner != null && c.Gunner.Alive && s.Crew.Bots.Contains(c.Gunner))) continue;
@@ -269,6 +273,31 @@ namespace HoldfastCommander
                 }
             }
             if (s.FireMode == FireMode.Volley && !volley) s.FireMode = FireMode.Hold;
+            if (side != 0) MoveToSide(s, side, now);
+        }
+
+        private static bool Allowed(Ship s, NavalCannon c, int side) =>
+            c.Body != null && s.Body != null && NavalRules.SideAllows(side, Vector3.Dot(c.Axis, s.Body.transform.right));
+
+        // Un canonnier par image passe d'un canon de l'autre bord à un canon libre du bord choisi (il quitte sa pièce en gardant son boulet).
+        private static void MoveToSide(Ship s, int side, float now)
+        {
+            var allowed = new System.Collections.Generic.List<bool>();
+            var manned = new System.Collections.Generic.List<bool>();
+            foreach (var c in s.Cannons)
+            {
+                allowed.Add(Allowed(s, c, side));
+                manned.Add(c.Gunner != null && c.Gunner.Alive && c.HumanId < 0 && !c.Fire);
+            }
+            NavalRules.Reassign(allowed, manned, out var from, out var to);
+            if (from < 0) return;
+            var b = s.Cannons[from].Gunner;
+            s.Cannons[from].Gunner = null;
+            s.Cannons[from].Ready = false;
+            s.Cannons[to].Gunner = b;
+            s.Cannons[to].Ready = false;
+            b.SetMovement(new NavalGunnerTask(s, s.Cannons[to]), now);
+            if (s.SideLogged != side) { s.SideLogged = side; CmdLog.Info("[NAV] Navire " + s.Id + " : canonniers vers " + Naval.SideName(side) + "."); }
         }
 
         // Un réparateur vivant porte toujours une tâche de réparation ; les parties dont le preneur est mort redeviennent libres.

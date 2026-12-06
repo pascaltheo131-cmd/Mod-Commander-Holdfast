@@ -51,6 +51,7 @@ namespace HoldfastCommander
         public List<Transform> GunSpots = new List<Transform>();
         public List<Transform> RepairSpots = new List<Transform>();
         public Transform Wheel;
+        public int SideLogged;
         public MonoBehaviour ShipCommon; // composant du jeu, trouvé à la première lecture du bord
         public readonly List<RepairJob> Repairs = new List<RepairJob>();
     }
@@ -62,11 +63,20 @@ namespace HoldfastCommander
         // Appelé quand un navire coule (Task 4 : retire l'équipage).
         public static Action<Ship> OnSunk = NavalCrew.Remove;
 
-        // Ids d'objets des canons, fixés par type de navire (sondage z79). Schooner8Gun = ShipType 2.
-        private static int[] CannonIds(int type)
+        // Id d'objet d'un canon : propriété ItemIndex de son composant interactif du jeu (id des commandes « interactableObject »,
+        // ServerGlobalInteractableObjectManager), lue par réflexion : vaut pour tous les navires (z96). -1 si absent.
+        private static int ItemIndex(Transform t)
         {
-            return type == 2 ? new[] { 3, 4, 6, 8, 20, 21, 22, 23 } : new int[0];
+            foreach (var m in t.GetComponents<MonoBehaviour>())
+            {
+                var prop = m != null ? m.GetType().GetProperty("ItemIndex") : null;
+                if (prop != null) return System.Convert.ToInt32(prop.GetValue(m, null));
+            }
+            return -1;
         }
+
+        /// <summary>Canonniers voulus : un par canon, au plus naval_canonniers_max (frégate 50 canons : 25).</summary>
+        public static int WantGunners(Ship s) => Mathf.Min(s.Cannons.Count, CommanderConfig.NavalGunnersMax);
 
         public static void Clear()
         {
@@ -78,13 +88,20 @@ namespace HoldfastCommander
         {
             if (!CommanderConfig.Naval) return;
             var s = new Ship { Id = id, Body = body, Faction = faction, Type = type };
-            foreach (var oid in CannonIds(type)) s.Cannons.Add(new NavalCannon { ObjectId = oid });
             if (body != null) FindSpots(s, body.transform);
+            var ids = new System.Text.StringBuilder();
+            foreach (var t in s.GunSpots)
+            {
+                var oid = t != null ? ItemIndex(t) : -1;
+                if (oid < 0) continue;
+                s.Cannons.Add(new NavalCannon { ObjectId = oid, Body = t });
+                if (ids.Length < 120) ids.Append(ids.Length > 0 ? "," : "").Append(oid);
+            }
             Ship old;
             if (Ships.TryGetValue(id, out old)) NavalCrew.Remove(old, "navire remplacé");
             Ships[id] = s;
             NavalFleet.OnShipSpawned(faction);
-            CmdLog.Info("[NAV] Navire " + id + " " + type + " " + faction + " : " + s.Cannons.Count + " canons attendus, postes : " + s.GunSpots.Count + " canons, " + s.RepairSpots.Count + " réparation, barre " + (s.Wheel != null ? "oui" : "non") + ".");
+            CmdLog.Info("[NAV] Navire " + id + " " + type + " " + faction + " : " +  s.Cannons.Count + " canons (" + ids + "), " + WantGunners(s) + " canonniers, postes : " + s.GunSpots.Count + " canons, " + s.RepairSpots.Count + " réparation, barre " + (s.Wheel != null ? "oui" : "non") + ".");
         }
 
         private static void FindSpots(Ship s, Transform root)

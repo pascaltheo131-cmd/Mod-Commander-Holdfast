@@ -112,6 +112,8 @@ namespace HoldfastCommander
         public static float NavalSpread = 0.8f;
         /// <summary>Flotte (z95) : navires minimum sur l'eau (0 = pas de complément), délai après un naufrage, types tirés au hasard.</summary>
         public static int NavalFleetMin = 5;
+        /// <summary>Canonniers maximum par navire (z96) : frégate 50 canons -> 25, qui servent le bord choisi par le capitaine.</summary>
+        public static int NavalGunnersMax = 25;
         public static float NavalFleetDelay = 30f;
         public static string[] NavalFleetTypes = { "Schooner8Gun", "Schooner2Gun", "Corvette8Gun", "Brigsloop13Gun", "Frigate50Gun",
             "Gunboat", "Rocketboat", "Rowboat", "SchoonerLanding" };
@@ -391,6 +393,7 @@ namespace HoldfastCommander
                 case "naval_arc": NavalArc = ParseFloat(key, value, 5f, 60f, NavalArc); break;
                 case "naval_hausse": NavalElevation = ParseFloat(key, value, 0f, 10f, NavalElevation); break;
                 case "naval_dispersion": NavalSpread = ParseFloat(key, value, 0f, 10f, NavalSpread); break;
+                case "naval_canonniers_max": NavalGunnersMax = ParseInt(key, value, 1, 60, NavalGunnersMax); break;
                 case "naval_navires": NavalFleetMin = ParseInt(key, value, 0, 20, NavalFleetMin); break;
                 case "naval_navires_delai": NavalFleetDelay = ParseFloat(key, value, 0f, 600f, NavalFleetDelay); break;
                 case "naval_navires_types":
