@@ -268,7 +268,7 @@ namespace HoldfastCommander
         public void UseBuiltBox(GameObject obj)
         {
             if (obj == null) return;
-            Box = obj; BoxBuilt = true; BoxSpotKnown = false; BoxId = -1; ProbeNext = 0; ProbeDone = false;
+            Box = obj; BoxBuilt = true; BoxSpotKnown = false; BoxId = -1; ProbeNext = 0; ProbeDone = false; NoBoxTold = false;
         }
 
         /// <summary>Endroit où la caisse doit être posée : à côté de l'affût, hors de l'axe de tir et du recul.</summary>
@@ -450,20 +450,24 @@ namespace HoldfastCommander
             return true;
         }
 
-        /// <summary>Caisse la plus proche du canon qui n'est pas déjà celle d'une autre pièce.</summary>
+        /// <summary>
+        /// Caisse la plus proche du canon qui n'est pas déjà celle d'une autre pièce. Cherchée aussi quand la sienne est restée
+        /// à plus de BoxFetchMax m (z76, vu au journal : la batterie naît près de la caisse du point d'apparition, la pièce est
+        /// traînée plus loin, et le chargeur ne trouvait plus jamais de caisse).
+        /// </summary>
         private void EnsureBox(float now)
         {
-            if (Box != null || Cannon == null || now < _nextBoxSearch) return;
+            if (Cannon == null || now < _nextBoxSearch || (Box != null && (BoxNear || Moving))) return;
             _nextBoxSearch = now + 10f;
-            BoxSpotKnown = false;
-            BoxId = -1;
-            // Jamais parcourue cette manche, ou aucune caisse trouvée : nouveau parcours (3 au plus par manche).
-            if (!_scanned || (_scans < 3 && now - _lastScan > 30f)) Scan(now);
+            // Jamais parcourue cette manche, ou aucune caisse trouvée : nouveau parcours (3 au plus par manche). Pas pour une caisse
+            // seulement trop loin : la liste connue suffit, et un parcours coûte ~100 ms d'image (vu au journal, z76).
+            if (!_scanned || (Box == null && _scans < 3 && now - _lastScan > 30f)) Scan(now);
             GameObject best = null;
-            var bestD = BoxSearch;
+            // Caisse gardée mais trop loin : seule une caisse à portée du chargeur la remplace.
+            var bestD = Box != null ? BoxFetchMax : BoxSearch;
             foreach (var o in Boxes)
             {
-                if (o == null || !o.activeInHierarchy) continue;
+                if (o == null || o == Box || !o.activeInHierarchy) continue;
                 var taken = false;
                 foreach (var other in ByOwner.Values) if (other != this && other.Box == o) { taken = true; break; }
                 if (taken) continue;
@@ -472,6 +476,10 @@ namespace HoldfastCommander
             }
             if (best == null) return;
             Box = best;
+            BoxBuilt = false;
+            BoxSpotKnown = false;
+            BoxId = -1;
+            NoBoxTold = false;
             if (BoxIds.TryGetValue(best.GetInstanceID(), out var id)) BoxId = id;
             ProbeNext = 0;
             ProbeDone = false;

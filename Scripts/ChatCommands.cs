@@ -374,7 +374,6 @@ namespace HoldfastCommander
 
         // ---- Admins --------------------------------------------------------------------------
 
-        /// <summary>!cmd [etat | on | off | max &lt;n&gt; (0 : illimité) | maxofficier &lt;1-100&gt; | vider | config | ia…] ; jusqu'au redémarrage.</summary>
         /// <summary>Joueur réel par id ou par nom (exact, sinon début du nom, insensible à la casse).</summary>
         private static PlayerInfo FindPlayer(string text)
         {
@@ -395,6 +394,7 @@ namespace HoldfastCommander
             return prefix;
         }
 
+        /// <summary>!cmd [etat | on | off | max &lt;n&gt; (0 : illimité) | maxofficier &lt;1-100&gt; | vider | config | ia…] ; jusqu'au redémarrage.</summary>
         private static string Admin(PlayerInfo who, string[] args, float now)
         {
             var admin = who.Name;

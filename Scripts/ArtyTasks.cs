@@ -348,7 +348,9 @@ namespace HoldfastCommander
                     }
                     else
                     {
-                        if (!b.NoBoxTold)
+                        // Pas d'annonce quand un sapeur va construire la caisse (z76 : le joueur recevait le message à chaque
+                        // pose, quelques secondes avant que la caisse construite ne serve).
+                        if (!b.NoBoxTold && (b.Sapper == null || !ArtyRules.SapperEnabled))
                         {
                             b.NoBoxTold = true;
                             CmdLog.Info("[ARTY] Canon " + b.CannonId + " : aucune caisse de munitions à portée, boulets donnés directement.");

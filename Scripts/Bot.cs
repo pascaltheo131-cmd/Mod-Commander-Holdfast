@@ -47,8 +47,6 @@ namespace HoldfastCommander
             d.y = 0f;
             return d.magnitude <= radius;
         }
-        /// <summary>Depuis quand le bot est loin de sa place pendant une marche (-1 : non).</summary>
-        public float FarSince = -1f;
 
         // Place dans la formation (calculée par Line) : SlotLocal en files (x) et en rangs (y), SlotPosition dans le monde.
         public Vector2 SlotLocal;
@@ -98,9 +96,9 @@ namespace HoldfastCommander
         public bool Bayonet;
         /// <summary>Pose ou retrait de la baïonnette en cours : aucune action qui l'interromprait (garde, frappe, parade).</summary>
         public bool BayonetBusy;
-        /// <summary>Instrument tenu (GameIds.InstrumentType), lu par OnPlayerStartCarry ; tambour par défaut.</summary>
         /// <summary>Musicien : tambour ou fifre, tiré au hasard à la création du bot.</summary>
         public bool PrefersFife = UnityEngine.Random.value < 0.5f;
+        /// <summary>Instrument tenu (GameIds.InstrumentType), lu par OnPlayerStartCarry ; tambour par défaut.</summary>
         public int Instrument = GameIds.InstrumentType.MarchingDrum;
         /// <summary>Instrument en main confirmé par le jeu (OnPlayerStartCarry) ; avant, aucune demande de morceau.</summary>
         public bool InstrumentConfirmed;
@@ -386,7 +384,6 @@ namespace HoldfastCommander
                 }
                 if(!free){
                     Yielding=true;YieldCount++;SetAxis(0f,0f);
-                    if (strafing) return false;
                     if(_trafficSince<0f)_trafficSince=now;
                     if(now-_trafficSince>=0.2f){
                         _trafficSince=now;
@@ -856,7 +853,6 @@ namespace HoldfastCommander
         // Deux colonnes à 4 m : demi-largeur sous 2 m, pour ne pas prendre le voisin de rang pour un obstacle.
         private const float HorseCollideAhead = 10f;
         private const float HorseCollideSide = 1.8f;
-        private const float HorseCollideKeep = 7f;
         private const float HorseCollideClose = 4f;
         // Allure continue : correction de vitesse (m/s) par mètre d'écart le long de la trace [TEST].
         private const float HorseGapGain = 0.6f;

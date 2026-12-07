@@ -853,7 +853,6 @@ namespace HoldfastCommander
         }
     }
 
-    /// <summary>Baisser l'arme.</summary>
     /// <summary>
     /// Charge en coin (cavalerie, !coin) : chaque cavalier tient sa place dans le triangle derrière l'officier, sabre en main,
     /// et frappe tout ennemi à portée sans quitter la formation. L'officier (joueur) mène la pointe.
@@ -908,6 +907,7 @@ namespace HoldfastCommander
         }
     }
 
+    /// <summary>Baisser l'arme.</summary>
     public class StopAimTask : BotTask
     {
         public override string Name => "désépaule";

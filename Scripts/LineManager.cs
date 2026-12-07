@@ -628,6 +628,10 @@ namespace HoldfastCommander
                     : own.IsCrew ? p.Class == GameIds.PlayerClass.Cannoneer
                     : GameIds.IsInfantryOfficer(p.Class);
                 if (!sameArm || p.Faction != own.Faction) return;
+                // Ranimé par le mod (pas réapparu au QG) : il est encore là où il est tombé. Appel du jeu pendant notre revive
+                // (IsExecuting) ou reprise après le revive (PlaceAt).
+                if (own.IsCavalry && PendingRevives.TryGetValue(p.Id, out var rev) && (ServerConsole.IsExecuting || rev.PlaceAt >= 0f))
+                    RevivedRiders.Add(p.Id);
                 PendingRevives.Remove(p.Id);
                 Orphans.Remove(own);
                 c.Line = own;
@@ -646,9 +650,11 @@ namespace HoldfastCommander
                     // Pendant le revive (appel du jeu à l'intérieur de notre commande), la téléportation serait refusée :
                     // vu en jeu, « commande réentrante ignorée ». Elle est alors faite à l'image suivante.
                     if (ServerConsole.IsExecuting) PendingPlacements[p.Id] = now + 0.2f;
-                    else PlaceOnAnchor(p.Id, own, flag, flagPos);
+                    else flag = PlaceOnAnchor(p.Id, own, flag, flagPos);
                     CmdLog.Info(p + " réapparu auprès de " + flag.Name + " #" + flag.PlayerId + ".");
                 }
+                // Pas placé (plus de cavalier, ou placement reporté non prévu) : pas de téléportation plus tard.
+                if (!PendingPlacements.ContainsKey(p.Id)) RevivedRiders.Remove(p.Id);
                 CmdLog.Info(p + " réapparu : reprend sa ligne (" + own.Count + " bots).");
                 if (!ServerConsole.IsExecuting) ServerConsole.Private(p.Id, "Vous reprenez votre ligne (" + own.Count + " hommes). « Rompre et suivre » pour qu'elle vous rejoigne.");
                 return;
@@ -822,16 +828,31 @@ namespace HoldfastCommander
             return null;
         }
 
-        /// <summary>Place le joueur ranimé : à la place du servant (retiré du jeu) ou autour du porte-drapeau.</summary>
-        private static void PlaceOnAnchor(int playerId, Line line, Bot anchor, Vector3 pos)
+        /// <summary>
+        /// Place le joueur ranimé : à la place du servant (retiré du jeu), autour du porte-drapeau, ou auprès d'un cavalier qui
+        /// lui cède sa place. Renvoie le bot retenu.
+        /// </summary>
+        private static Bot PlaceOnAnchor(int playerId, Line line, Bot anchor, Vector3 pos)
         {
             if (line.IsCavalry)
             {
-                // Cavalier : ranimé là où il est tombé (pas de téléportation), un cavalier bot tombe à sa place
-                // (comme s'il prenait son cheval).
+                // Cavalier ranimé (encore là où il est tombé) : posé à côté du cavalier le plus loin de sa mort et de l'ennemi,
+                // pour ne pas être tué de nouveau à peine relevé. Ce cavalier tombe à sa place (il prend son cheval).
+                // Réapparu au QG : pas de téléportation.
+                if (RevivedRiders.Remove(playerId) && Players.Get(playerId) is PlayerInfo me && me.TryGetPosition(out var deathAt))
+                {
+                    var safe = SafestRider(line, deathAt);
+                    if (safe != null && safe.TryGetPosition(out var safePos))
+                    {
+                        anchor = safe;
+                        ServerConsole.TeleportToPosition(playerId, RiderSpot(safePos));
+                        CmdLog.Info("Cavalier #" + playerId + " ranimé à " + Mathf.RoundToInt(Line.Flat(safePos - deathAt).magnitude)
+                                    + " m de sa mort, auprès de " + safe.Name + " #" + safe.PlayerId + ".");
+                    }
+                }
                 CmdLog.Info("Cavalier #" + playerId + " ranimé : le cavalier " + anchor.Name + " #" + anchor.PlayerId + " est tué (slay).");
                 ServerConsole.Slay(anchor.PlayerId);
-                return;
+                return anchor;
             }
             if (line.IsCrew)
             {
@@ -840,6 +861,35 @@ namespace HoldfastCommander
                 BotCommands.Kill(anchor.PlayerId);
             }
             else ServerConsole.TeleportToPosition(playerId, FlagSpot(pos));
+            return anchor;
+        }
+
+        // Cavalier ranimé par le mod, à placer loin de sa mort (OnLeaderRespawned → PlaceOnAnchor).
+        private static readonly HashSet<int> RevivedRiders = new HashSet<int>();
+        private const float RiderSafeRadius = 30f;
+
+        /// <summary>Cavalier vivant le plus loin de from, en préférant ceux sans ennemi à moins de RiderSafeRadius m.</summary>
+        private static Bot SafestRider(Line line, Vector3 from)
+        {
+            Bot best = null;
+            var bestScore = float.MinValue;
+            foreach (var b in line.Bots)
+            {
+                if (!b.Alive || b.PlayerId < 0 || !b.TryGetPosition(out var p)) continue;
+                var score = Line.Flat(p - from).sqrMagnitude;
+                if (NearestEnemy(line.Faction, p, RiderSafeRadius) >= 0) score -= 1e7f;
+                if (score > bestScore) { bestScore = score; best = b; }
+            }
+            return best;
+        }
+
+        /// <summary>À 2,5 m sur le côté du cavalier (pas dans son cheval), posé sur le sol.</summary>
+        private static Vector3 RiderSpot(Vector3 rider)
+        {
+            var angle = Random.Range(0f, Mathf.PI * 2f);
+            var at = rider + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 2.5f;
+            if (Ground.TryFind(at, rider.y, out var ground)) return ground + Vector3.up * 0.3f;
+            return rider + Vector3.up * 0.3f;
         }
 
         private static Bot FlagBearerAlive(Line line)
@@ -930,7 +980,7 @@ namespace HoldfastCommander
                 if (!TryGetCommander(id, out var c) || !c.HasLine) continue;
                 var flag = Anchor(c.Line);
                 if (flag == null || !flag.TryGetPosition(out var pos)) continue;
-                PlaceOnAnchor(id, c.Line, flag, pos);
+                flag = PlaceOnAnchor(id, c.Line, flag, pos);
                 ServerConsole.Private(id, c.Line.IsCavalry ? "Vous reprenez votre escadron (" + c.Line.Count + " cavaliers)."
                     : c.Line.IsCrew ? "Vous reprenez votre pièce à la place d'un servant."
                     : "Vous reprenez votre ligne (" + c.Line.Count + " hommes) auprès de votre porte-drapeau.");
@@ -1725,6 +1775,7 @@ namespace HoldfastCommander
             Leftovers.Clear();
             PendingRevives.Clear();
             PendingPlacements.Clear();
+            RevivedRiders.Clear();
             Battery.Clear();
             Commanders.Clear();
             Orphans.Clear();
@@ -2371,9 +2422,10 @@ namespace HoldfastCommander
             if (DebugEnabled) TickCavalryDebug(now);
             if (!DebugEnabled || now < _nextDebug) return;
             _nextDebug = now + DebugInterval;
+            // Une fois par passage (avant : répété pour chaque ligne).
+            CmdLog.Info("Debug compteurs de la manche : " + DetourCount + " détours, " + GaveUpCount + " renoncements, " + RescueCount + " replacés (chute).");
             foreach (var line in AllActiveLines())
             {
-                CmdLog.Info("Debug compteurs de la manche : " + DetourCount + " détours, " + GaveUpCount + " renoncements, " + RescueCount + " replacés (chute).");
                 CmdLog.Info("Debug ligne de " + line.Owner.Name + " : " + Line.ModeName(line.Mode) + ", ancre " + ServerConsole.Num(line.Anchor.x)
                             + "," + ServerConsole.Num(line.Anchor.z) + " cap " + ServerConsole.Num(line.Yaw) + (line.IsMoving ? ", en mouvement" : "")
                             + ", " + line.Count + " bots" + ProgressText(line) + ".");
@@ -2821,8 +2873,6 @@ namespace HoldfastCommander
 
         // ---- Outils --------------------------------------------------------------------------
 
-        /// <summary>Joueur ennemi vivant le plus proche dans radius (bots ennemis compris), ou -1.</summary>
-        /// <summary>Bot du mod derrière cet id de joueur, ou null.</summary>
         /// <summary>Cheval tué : son cavalier bot passe à pied.</summary>
         public static void OnHorseKilled(int vehicleId)
         {
@@ -2831,8 +2881,25 @@ namespace HoldfastCommander
                 if (bot.VehicleId == vehicleId) { bot.LoseHorse("tué"); return; }
         }
 
+        /// <summary>Bot du mod derrière cet id de joueur, ou null.</summary>
         public static Bot GetBot(int playerId) => BotsByPlayer.TryGetValue(playerId, out var bot) ? bot : null;
 
+        /// <summary>Un bot vivant d'une ligne du mod de ce camp à moins de radius m (au sol) ? anyLine : le camp a au moins une ligne.</summary>
+        public static bool NearAlliedLine(int faction, Vector3 position, float radius, out bool anyLine)
+        {
+            var r2 = radius * radius;
+            anyLine = false;
+            foreach (var line in AllActiveLines())
+            {
+                if (line.Ended || line.Faction != faction) continue;
+                anyLine = true;
+                foreach (var b in line.Bots)
+                    if (b.Alive && b.PlayerId >= 0 && b.TryGetPosition(out var bp) && Line.Flat(bp - position).sqrMagnitude <= r2) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Joueur ennemi vivant le plus proche dans radius (bots ennemis compris), ou -1.</summary>
         public static int NearestEnemy(int faction, Vector3 position, float radius)
         {
             var best = -1;
@@ -2870,32 +2937,6 @@ namespace HoldfastCommander
                 if (sq > r * r) continue;
                 if (Mathf.Abs(Mathf.DeltaAngle(faceYaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg)) > halfArc) continue;
                 bestSq = sq;
-                best = p.Id;
-            }
-            return best;
-        }
-
-        /// <summary>
-        /// Feu à volonté : ennemi vivant le plus en face (le plus petit écart de côté par rapport à l'axe du bot), devant lui,
-        /// dans l'arc ±halfArc et à moins de range, ou -1.
-        /// </summary>
-        public static int MostInFront(int faction, Vector3 position, float faceYaw, float halfArc, float range)
-        {
-            var best = -1;
-            var bestSide = float.MaxValue;
-            var forward = Formation.Forward(faceYaw);
-            var right = Formation.Right(faceYaw);
-            foreach (var p in Players.All)
-            {
-                if (!p.Alive || p.Faction == GameIds.FactionCountry.None || p.Faction == faction) continue;
-                if (!p.TryGetPosition(out var pos)) continue;
-                var d = Line.Flat(pos - position);
-                var ahead = Vector3.Dot(d, forward);
-                if (ahead <= 1f || d.sqrMagnitude > range * range) continue;
-                if (Mathf.Abs(Mathf.DeltaAngle(faceYaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg)) > halfArc) continue;
-                var side = Mathf.Abs(Vector3.Dot(d, right));
-                if (side >= bestSide) continue;
-                bestSide = side;
                 best = p.Id;
             }
             return best;

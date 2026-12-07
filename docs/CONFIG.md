@@ -469,9 +469,8 @@ Infractions comptées par joueur humain pour la manche seulement (remises à zé
 | `sanctions` | `avertir,public,slay` | Échelle : n-ième infraction → n-ième action, puis la dernière se répète. Actions : `avertir` (message privé), `public` (annonce), `renvoi` (ligne renvoyée, levées interdites pour la manche), `slay`, `kick`. |
 | `tir_allie` | `false` | Tuer un allié humain ou un bot d'une autre ligne du même camp = infraction. |
 | `tue_ses_bots` | `0` | Au-delà de N bots de sa propre ligne tués par l'officier = infraction (0 = désactivé). |
-| `fol` | `false` | Tir en ligne : un humain qui tire doit avoir au moins `fol_min` voisins vivants du même camp (bots du mod compris) à moins de `fol_rayon` m. |
-| `fol_min` / `fol_rayon` | `2` / `4` | Voisins requis, rayon en mètres. |
-| `fol_exempt` | officier, sergent, Rifleman, LightInfantry, Hussar, Dragoon, Cannoneer, Sapper, Musician, FlagBearer, Surgeon, Carpenter | Classes libres de tirer (liste séparée par des virgules, remplace la liste par défaut ; `aucune` pour vider). |
+| `fol` | `false` | Tir près d'une ligne : un joueur ne peut tirer qu'à moins de `fol_rayon` m d'un bot vivant d'une ligne de bots de son camp (la sienne ou une autre) ; sinon infraction. Canonniers et cavaliers exemptés ; camp sans aucune ligne de bots : pas de contrôle (z78 ; remplace l'ancienne règle des voisins). |
+| `fol_rayon` | `5` | Rayon en mètres (0,5 à 50), mesuré au sol. |
 | `charge_generale_temps` | `0` | Charge générale à cet instant de la manche (s) ; le compte à rebours commence `charge_generale_delai` s avant. 0 = jamais. |
 | `charge_generale_pourcent` | `0` | Charge générale quand la part d'humains vivants passe sous ce pourcentage. 0 = jamais. |
 | `charge_generale_min` | `10` | Humains en jeu nécessaires au déclenchement par pourcentage. |

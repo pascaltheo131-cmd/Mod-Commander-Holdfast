@@ -5,22 +5,16 @@ namespace HoldfastCommander
 {
     /// <summary>
     /// Automod du mod (lot A), à la place de celui du jeu : il compte les bots du mod comme voisins de ligne.
-    /// 1. tir en ligne (FOL) ; 2. charge générale ; 3. artillerie (début des tirs, contre-batterie) ; 4. annonces programmées.
+    /// 1. tir près de sa ligne (FOL) ; 2. charge générale ; 3. artillerie (début des tirs, contre-batterie) ; 4. annonces programmées.
     /// Tout est désactivé tant que la configuration ne l'active pas. Les infractions passent par Discipline.
     /// </summary>
     public static class Automod
     {
         // ---- Réglages ----
+        /// <summary>Tir près d'une ligne (CMD:fol) : un joueur (sauf canonnier et cavalier) ne tire qu'à moins de FolRadius m
+        /// (CMD:fol_rayon) d'un bot d'une ligne de son camp (la sienne ou une autre). Camp sans ligne de bots : règle sans objet.</summary>
         public static bool FolEnabled;
-        public static int FolMin = 2;
-        public static float FolRadius = 4f;
-        public static readonly HashSet<int> FolExempt = new HashSet<int>
-        {
-            GameIds.PlayerClass.ArmyInfantryOfficer, GameIds.PlayerClass.Sergeant, GameIds.PlayerClass.Rifleman,
-            GameIds.PlayerClass.LightInfantry, GameIds.PlayerClass.Hussar, GameIds.PlayerClass.Dragoon,
-            GameIds.PlayerClass.Cannoneer, GameIds.PlayerClass.Sapper, GameIds.PlayerClass.Musician,
-            GameIds.PlayerClass.FlagBearer, GameIds.PlayerClass.Surgeon, GameIds.PlayerClass.Carpenter,
-        };
+        public static float FolRadius = 5f;
         /// <summary>Instant (s de manche) de la charge générale, 0 = jamais au temps.</summary>
         public static float ChargeTime;
         /// <summary>Part (%) d'humains vivants sous laquelle la charge part, 0 = jamais.</summary>
@@ -68,18 +62,9 @@ namespace HoldfastCommander
             switch (key)
             {
                 case "fol": FolEnabled = CommanderConfig.ParseBool(key, value, FolEnabled); return true;
-                case "fol_min": FolMin = CommanderConfig.ParseInt(key, value, 1, 20, FolMin); return true;
-                case "fol_rayon": FolRadius = CommanderConfig.ParseFloat(key, value, 0.5f, 20f, FolRadius); return true;
-                case "fol_exempt":
-                    FolExempt.Clear();
-                    foreach (var part in value.Split(','))
-                    {
-                        var t = part.Trim();
-                        if (t.Length == 0 || t == "aucune") continue;
-                        if (GameIds.TryParseClass(t, out var c)) FolExempt.Add(c);
-                        else CmdLog.Info("fol_exempt : classe inconnue " + t);
-                    }
-                    return true;
+                case "fol_rayon": FolRadius = CommanderConfig.ParseFloat(key, value, 0.5f, 50f, FolRadius); return true;
+                // Ancienne règle (voisins de n'importe quelle classe, z77 et avant) : clés encore présentes dans les configs, ignorées.
+                case "fol_min": case "fol_exempt": return true;
                 case "charge_generale_temps": ChargeTime = CommanderConfig.ParseFloat(key, value, 0f, 36000f, ChargeTime); return true;
                 case "charge_generale_pourcent": ChargePercent = CommanderConfig.ParseFloat(key, value, 0f, 100f, ChargePercent); return true;
                 case "charge_generale_min": ChargeMinPlayers = CommanderConfig.ParseInt(key, value, 1, 500, ChargeMinPlayers); return true;
@@ -219,7 +204,7 @@ namespace HoldfastCommander
                 if (!p.IsBot && p.Alive && GameIds.IsCavalry(p.Class)) BotCommands.Dismount(p.Id);
         }
 
-        /// <summary>Tir d'un humain : tir en ligne, et pistolet pendant la charge générale.</summary>
+        /// <summary>Tir d'un humain : loin de toute ligne de bots de son camp, et pistolet pendant la charge générale.</summary>
         public static void OnShoot(int playerId, bool dryShot)
         {
             if (dryShot) return;
@@ -230,16 +215,11 @@ namespace HoldfastCommander
                 Discipline.Offend(playerId, "tir au pistolet pendant la charge générale");
                 return;
             }
-            if (!FolEnabled || FolExempt.Contains(p.Class) || !p.TryGetPosition(out var pos)) return;
-            var r2 = FolRadius * FolRadius;
-            var n = 0;
-            foreach (var o in Players.All)
-            {
-                if (o.Id == playerId || !o.Alive || o.Faction != p.Faction || !o.TryGetPosition(out var op)) continue;
-                if ((op - pos).sqrMagnitude > r2) continue;
-                if (++n >= FolMin) return;
-            }
-            Discipline.Offend(playerId, "tir hors de la ligne (" + n + "/" + FolMin + " voisins)");
+            if (!FolEnabled) return;
+            // Canonniers et cavaliers : libres de tirer.
+            if (p.Class == GameIds.PlayerClass.Cannoneer || GameIds.IsCavalry(p.Class) || !p.TryGetPosition(out var pos)) return;
+            if (LineManager.NearAlliedLine(p.Faction, pos, FolRadius, out var anyLine) || !anyLine) return;
+            Discipline.Offend(playerId, "tir à plus de " + ServerConsole.Num(FolRadius) + " m d'une ligne de bots de votre camp");
         }
 
         /// <summary>Contre-batterie trop tôt : Cannoneer tué par un Cannoneer adverse.</summary>

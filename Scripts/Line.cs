@@ -129,7 +129,6 @@ namespace HoldfastCommander
         // Marche : distance moyenne aux places au-delà de laquelle l'ancre attend les hommes.
         private const float MaxLag = 4f;
         private const float StragglerDistance = 15f;
-        private const float StragglerTime = 8f;
         private float _nextLagCheck;
         private bool _lagging;
 
@@ -245,8 +244,6 @@ namespace HoldfastCommander
         private readonly List<Bot> _haltOrder = new List<Bot>();
         private bool _haltAssigned;
         private readonly List<Bot> _cavalryOrder = new List<Bot>();
-        /// <summary>Cavalerie arrêtée en suivi : distance entre l'officier et la ligne formée derrière lui.</summary>
-        private const float CavalryHaltGap = 8f;
         // Écart entre les deux colonnes de cavaliers en marche (m) : assez pour que les couloirs ne se touchent pas.
         private const float CavalryColumnSpacing = 4f;
         // Colonne de cavaliers : un cheval fait ~2,5 m de long et ~1 m de large.
@@ -341,8 +338,6 @@ namespace HoldfastCommander
             if (Mode == LineMode.Dispersing) return;
             if (IsFormation) Reassign(true);
             ApplyMovement(bot, now);
-            // Tambour arrivé pendant la marche : il joue tout de suite.
-            // Musicien : il sort d'abord son instrument (LineManager), la musique part quand c'est confirmé (UpdateMusic).
         }
 
         /// <summary>Nom du prochain bot (le tag de régiment de l'officier s'y ajoute s'il en a un).</summary>
@@ -373,7 +368,6 @@ namespace HoldfastCommander
                 {
                     _nextLagCheck = now + 0.5f;
                     _lagging = AverageSlotDistance() > MaxLag;
-                    RecoverStragglers(now);
                 }
                 if (!_lagging) Anchor += Formation.Forward(Yaw) * ((Running ? RunSpeed : WalkSpeed) * dt);
                 IsMoving = !_lagging;
@@ -425,12 +419,6 @@ namespace HoldfastCommander
             IsMoving = now - _lastMoveAt < 0.5f;
             if(IsMoving && !wasMoving)PrepareToMove();
             if (IsMoving != wasMoving) foreach(var b in Bots) { b.Settled=false; b.NextTick=0f; }
-            if (now >= _nextLagCheck)
-            {
-                _nextLagCheck = now + 0.5f;
-                RecoverStragglers(now);
-            }
-            // Le tambour joue quand la ligne marche.
         }
 
         /// <summary>Appelé après chaque passage d'un bot : rechargement automatique et feu à volonté.</summary>
@@ -445,7 +433,6 @@ namespace HoldfastCommander
 
         // ---- Formation -----------------------------------------------------------------------
 
-        /// <summary>Recalcule les places (après un ordre de formation, un changement de rangs ou un renfort).</summary>
         /// <summary>
         /// Recalcule les places. Seuls les soldats présents (apparus, vivants, qui n'ont pas renoncé) en reçoivent une : les
         /// absents ne laissent pas de trou, la ligne se resserre vers le centre. keepGaveUp faux (nouvel ordre) : les bots qui
@@ -749,7 +736,6 @@ namespace HoldfastCommander
             }
         }
 
-        /// <summary>Journalise une fois la durée de mise en formation, quand tous les hommes présents sont arrivés.</summary>
         /// <summary>Carré en place : formé (tous arrivés), ou 12 s après l'ordre si un homme reste coincé. Avant, pas de tir (tir allié).</summary>
         public bool SquareReady(float now) => Mode == LineMode.Square && (_formLogged || now - _formStartedAt > 12f);
 
@@ -1042,22 +1028,19 @@ namespace HoldfastCommander
                 }
                 return;
             }
-            var column = Mode == LineMode.Column;
+            // Ligne formée ou en marche (la colonne, qui suit l'officier, est traitée plus haut).
             var spacing = SpacingFor;
-            // En colonne, les rangées sont un peu plus espacées pour la marche.
-            var depth = column ? RankGapFor * 1.5f : RankGapFor;
-            var extraBack = column ? ColumnGapFor : 0f;
             foreach (var b in Bots)
             {
-                b.SlotPosition = Formation.ToWorld(Anchor, Yaw, b.SlotLocal, spacing, depth, extraBack);
+                b.SlotPosition = Formation.ToWorld(Anchor, Yaw, b.SlotLocal, spacing, RankGapFor, 0f);
                 b.SlotYaw = Yaw;
             }
         }
 
-        /// <summary>Pose la tâche de déplacement qui correspond au mode de la ligne.</summary>
         /// <summary>Remet un bot sur la tâche de déplacement du mode courant (médecin qui revient à sa place).</summary>
         public void ResumeMovement(Bot bot, float now) => ApplyMovement(bot, now);
 
+        /// <summary>Pose la tâche de déplacement qui correspond au mode de la ligne.</summary>
         private void ApplyMovement(Bot bot, float now)
         {
             if (IsCrew && Mode != LineMode.Dispersing)
@@ -1180,7 +1163,6 @@ namespace HoldfastCommander
             return lateral >= 0.25f && lateral <= 8f && forward <= 0.75f && lateral > forward * 1.5f;
         }
 
-        /// <summary>Former la ligne devant l'officier, face à sa direction.</summary>
         /// <summary>Charge en coin : l'escadron suit l'officier en triangle, sabre au clair, et frappe au passage.</summary>
         public void Wedge(float now)
         {
@@ -1204,6 +1186,7 @@ namespace HoldfastCommander
             return true;
         }
 
+        /// <summary>Former la ligne devant l'officier, face à sa direction.</summary>
         public bool FormOnOfficer(float now) => FormOnOfficer(now, false);
 
         private bool FormOnOfficer(float now, bool keepStyle)
@@ -1601,7 +1584,6 @@ namespace HoldfastCommander
             SetBayonet(fixedCount * 2 < total, now);
         }
 
-        /// <summary>Dispersion : chacun s'enfuit dans une direction au hasard, quelques-uns crient.</summary>
         /// <summary>
         /// Former le carré autour de position (l'officier au centre), une face vers yaw. Baïonnette au canon ; avec 2 rangs,
         /// le rang extérieur s'accroupit. Les soldats tirent seuls sur l'ennemi qui approche de leur face (SquareHoldTask).
@@ -1647,6 +1629,7 @@ namespace HoldfastCommander
             SetCrouch(false, now);
         }
 
+        /// <summary>Dispersion : chacun s'enfuit dans une direction au hasard, quelques-uns crient.</summary>
         public void Disperse(float now)
         {
             RoundEvents.OnLineRouted(Faction);
@@ -1673,10 +1656,9 @@ namespace HoldfastCommander
 
         // ---- Outils --------------------------------------------------------------------------
 
-        /// <summary>Distance moyenne (au sol) des soldats vivants à leur place.</summary>
         /// <summary>
         /// Distance moyenne (au sol) des soldats vivants à leur place, sans les hommes à plus de StragglerDistance (coincés :
-        /// ils ne doivent pas arrêter toute la ligne, voir RecoverStragglers).
+        /// ils ne doivent pas arrêter toute la ligne ; Bot.Steer les fait se débrouiller seuls).
         /// </summary>
         public float AverageSlotDistance()
         {
@@ -1691,12 +1673,6 @@ namespace HoldfastCommander
                 n++;
             }
             return n > 0 ? sum / n : 0f;
-        }
-
-        /// <summary>En marche : un homme à plus de StragglerDistance de sa place depuis StragglerTime s est téléporté sur sa place.</summary>
-        private void RecoverStragglers(float now)
-        {
-            // La récupération dépend maintenant du progrès réel de chaque bot (Bot.Steer).
         }
 
         /// <summary>Centre des bots vivants de la ligne.</summary>
@@ -1722,7 +1698,6 @@ namespace HoldfastCommander
             return n;
         }
 
-        /// <summary>Le tambour joue pendant la marche et se tait à l'arrêt.</summary>
         /// <summary>
         /// Musique (tambour, fifre…) selon CMD:musique et le choix de l'officier (!musique) : « marche » = en marche ou en
         /// suivant quand la ligne bouge ; « toujours » = aussi ligne formée, halte, carré, mais pas en charge, en dispersion ni au
