@@ -232,6 +232,9 @@ namespace HoldfastCommander
         public bool IsCavalry;
         /// <summary>Servants de pièce d'un joueur artilleur (Battery, ArtyTasks) : pas d'ordres de ligne, chacun sert le canon.</summary>
         public bool IsCrew;
+        /// <summary>Équipage d'un navire (NavalCrew) : pas d'officier joueur ni d'ordres de ligne, tâches posées par NavalCrew.</summary>
+        public bool IsNaval;
+        public Ship Ship;
         /// <summary>Cavaliers descendus de cheval (charge générale) : ils se battent à pied, au sabre.</summary>
         public bool Dismounted;
         public bool Mounted => IsCavalry && !Dismounted;
@@ -421,6 +424,25 @@ namespace HoldfastCommander
             if (IsMoving != wasMoving) foreach(var b in Bots) { b.Settled=false; b.NextTick=0f; }
         }
 
+        /// <summary>Un bot de la ligne porte des coups (charge ou défense) : ligne engagée en mêlée (FIC, z105).</summary>
+        public bool InMelee
+        {
+            get
+            {
+                foreach (var b in Bots)
+                    if (b.Alive && ((b.Movement is ChargeTask c && c.Striking) || (b.Movement is MeleeDefendTask d && d.Striking))) return true;
+                return false;
+            }
+        }
+
+        // FIC : ordre de tir refusé tant qu'un homme de la ligne se bat.
+        private bool FicBlocks()
+        {
+            if (!Automod.FicEnabled || !InMelee) return false;
+            if (!Owner.IsAi) ServerConsole.Private(Owner.PlayerId, "Ligne en mêlée : pas de tir tant qu'un de vos hommes se bat. | Line in melee: no firing.");
+            return true;
+        }
+
         /// <summary>Appelé après chaque passage d'un bot : rechargement automatique et feu à volonté.</summary>
         public void OnBotIdle(Bot bot, float now)
         {
@@ -428,7 +450,7 @@ namespace HoldfastCommander
             if (Mode == LineMode.Charge || Mode == LineMode.Dispersing) return;
             if (IsFormation && (IsMoving || !bot.Settled)) return;
             if (!bot.Loaded) bot.Enqueue(new ReloadTask());
-            else if (FireAtWill) bot.Enqueue(new FireTask(Random.Range(0.5f, 3f)));
+            else if (FireAtWill && !(Automod.FicEnabled && InMelee)) bot.Enqueue(new FireTask(Random.Range(0.5f, 3f)));
         }
 
         // ---- Formation -----------------------------------------------------------------------
@@ -1048,6 +1070,12 @@ namespace HoldfastCommander
                 if (!(bot.Movement is CrewTask)) bot.SetMovement(ArtyTasks.Create(CrewRole.None), now);
                 return;
             }
+            // Équipage naval : garde la tâche posée par NavalCrew ; à défaut, immobile.
+            if (IsNaval && Mode != LineMode.Dispersing)
+            {
+                if (bot.Movement == null) bot.SetMovement(new StandStillTask(), now);
+                return;
+            }
             switch (Mode)
             {
                 case LineMode.Formed:
@@ -1350,6 +1378,7 @@ namespace HoldfastCommander
                 ServerConsole.Private(Owner.PlayerId, "Charge générale : plus de tir, mêlée seulement.");
                 return;
             }
+            if (FicBlocks()) return;
             if (!HasAimPoint) CapturePlayerAim();
             FireAtWill = false;
             var fired = 0;
@@ -1379,6 +1408,7 @@ namespace HoldfastCommander
                 ServerConsole.Private(Owner.PlayerId, "Charge générale : plus de tir, mêlée seulement.");
                 return;
             }
+            if (FicBlocks()) return;
             // Pas de réticule de l'officier : chaque bot choisit l'ennemi le plus en face de lui (Shooting.Solution).
             FireAtWill = true;
             HasAimPoint = false;

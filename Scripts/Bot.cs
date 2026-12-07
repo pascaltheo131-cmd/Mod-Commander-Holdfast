@@ -127,6 +127,8 @@ namespace HoldfastCommander
         }
 
         public bool IsLineSoldier => Role == BotRole.Line;
+        /// <summary>Rôle dans un équipage naval (seulement pour une ligne IsNaval).</summary>
+        public NavalRole NavalRole;
         /// <summary>Fantassin : mousquet de départ (première arme vue), repris en main s'il le perd (bousculé par un cheval…).</summary>
         public string Musket;
         /// <summary>Feu à volonté : cap de la cible tenu pendant la mise en joue (NaN sinon) ; la tâche de place ne le remplace pas.</summary>
@@ -285,7 +287,8 @@ namespace HoldfastCommander
             else if (now >= _blockCheckAt && now >= _detourUntil)
             {
                 // En foule (un autre bot à moins de CrowdDistance m), pas de détour : la règle de priorité suffit.
-                if (dist > BlockMinDistance && _blockCheckDist - dist < BlockGain
+                // Équipage de navire : jamais de détour, il passait par-dessus bord (z91) ; ses tâches le téléportent après 10 s de blocage.
+                if (dist > BlockMinDistance && _blockCheckDist - dist < BlockGain && Line?.Ship == null
                     && (ignoreLineTraffic || NearestBotDistance(pos) >= CrowdDistance))
                 {
                     if (_detours >= MaxDetours && Movement is HoldSlotTask)

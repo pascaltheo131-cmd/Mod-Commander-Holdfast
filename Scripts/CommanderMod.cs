@@ -16,7 +16,7 @@ namespace HoldfastCommander
     {
         private const string ModVersion = "0.5.0";
         /// <summary>Date de construction, mise à jour à chaque passe (permet de voir si le Workshop est à jour).</summary>
-        private const string BuildDate = "2026-12-04z78";
+        private const string BuildDate = "2026-12-07z107";
 
         private static bool _isServer;
         private static bool _started;
@@ -79,10 +79,17 @@ namespace HoldfastCommander
                 LineManager.EndCelebrationForNewRound();
                 LineManager.Clear("nouvelle manche", false);
                 ArtyProbe.Clear();
+                NavalProbe.Clear();
+                Naval.Clear();
+                NavalFleet.Reset();
                 // Échauffement fixé tout de suite (avant les lignes IA et le plafond) ; le nom comparé est celui du journal
                 // « Manche … sur <carte> » (nom final, après repli d'un ancien nom de rotation).
                 CommanderConfig.LastMapName = mapName;
                 CommanderConfig.IsWarmup = CommanderConfig.IsWarmupMap(mapName);
+                // Par nom : les numéros de GameplayMode du jeu ne suivent pas l'ordre de la référence (ArmyAssault = 4).
+                CommanderConfig.NavalRound = gameplayMode == GameplayMode.NavalAssault || gameplayMode == GameplayMode.NavalBattlefield;
+                CmdLog.Info("Manche " + gameplayMode + " sur " + mapName + " : " + (CommanderConfig.Naval
+                    ? "navale (équipages de navires ; FOL et charge générale suspendus)" : "terrestre") + ".");
                 LineManager.InvalidateCap();
                 Quota.ResetAll();
                 Players.RemoveBots();
@@ -210,6 +217,7 @@ namespace HoldfastCommander
             p.HasPacket = false;
             p.HasAim = false;
             Guard("OnPlayerSpawned", () => LineManager.OnPlayerSpawned(p, Clock.Now));
+            Guard("OnPlayerSpawned", () => NavalCrew.OnPlayerSpawned(p, Clock.Now));
             Guard("OnPlayerSpawned", () => CavalryRules.OnPlayerSpawned(p));
             Guard("OnPlayerSpawned", () => RaiseRules.OnPlayerSpawned(p));
         }
@@ -255,7 +263,26 @@ namespace HoldfastCommander
         {
             if (!Active) return;
             FrameStats.Packets++;
-            if (!ownerPosition.HasValue || !LineManager.IsTracked(playerId)) return;
+            // Épaule d'un joueur humain : tir empêché si une règle de ligne le lui interdit (Automod.OnHumanAim).
+            if (actionCollection != null && actionCollection.Length > 0 && !LineManager.IsOurBot(playerId))
+                for (var i = 0; i < actionCollection.Length; i++)
+                    if ((int)actionCollection[i] == GameIds.PlayerActions.StartAimingFirearm)
+                    {
+                        Guard("Visée", () => Automod.OnHumanAim(playerId, Clock.Now));
+                        break;
+                    }
+            if (!LineManager.IsTracked(playerId))
+            {
+                // Caméra des joueurs non suivis (capitaines) : bord des ordres de canons (NavalCrew.OnCaptainOrder). Les champs
+                // du paquet n arrivent que quand ils changent : ne pas exiger shipID en même temps (z100).
+                if (cameraForward.HasValue && cameraForward.Value.sqrMagnitude > 0.1f)
+                {
+                    var cp = Players.Get(playerId);
+                    if (cp != null && !cp.IsBot) cp.CameraForward = cameraForward.Value.normalized;
+                }
+                return;
+            }
+            if (!ownerPosition.HasValue) return;
             var p = Players.Get(playerId);
             if (p == null) return;
             p.PacketPosition = ownerPosition.Value;
@@ -289,6 +316,8 @@ namespace HoldfastCommander
         {
             if (!Active || !CommanderConfig.IsEnabled || IsBot(officerPlayerId)) return;
             var order = (int)highCommandOrderType;
+            // Essai naval : les ordres de capitaine (roue à la barre) arrivent-ils ici ? Tous les ordres sont tracés.
+            CmdLog.Info("Ordre reçu " + GameIds.OrderName(order) + " (" + order + ") de " + officerPlayerId + ".");
             Guard("OnOfficerOrderStart", () => Orders.OnOfficerOrder(officerPlayerId, order, orderPosition, orderRotationY, Clock.Now));
         }
 
@@ -421,7 +450,15 @@ namespace HoldfastCommander
         }
         public void OnPlayerEndCarry(int playerId) { }
         public void OnAdminPlayerAction(int playerId, int adminId, ServerAdminAction action, string reason) { }
-        public void OnDamageableObjectDamaged(GameObject damageableObject, int damageableObjectId, int shipId, int oldHp, int newHp) { }
+        public void OnDamageableObjectDamaged(GameObject damageableObject, int damageableObjectId, int shipId, int oldHp, int newHp)
+        {
+            if (!Active) return;
+            Guard("OnDamageableObjectDamaged", () =>
+            {
+                NavalProbe.Damaged(damageableObject, damageableObjectId, shipId, oldHp, newHp);
+                Naval.OnPartDamaged(damageableObject, damageableObjectId, shipId, oldHp, newHp);
+            });
+        }
         public void OnInteractableObjectInteraction(int playerId, int interactableObjectId, GameObject interactableObject,
             InteractionActivationType interactionActivationType, int nextActivationStateTransitionIndex)
         {
@@ -430,6 +467,12 @@ namespace HoldfastCommander
             {
                 ArtyProbe.Interaction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
                     nextActivationStateTransitionIndex);
+                NavalProbe.Interaction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
+                    nextActivationStateTransitionIndex);
+                Naval.OnInteraction(interactableObjectId, interactableObject);
+                Naval.OnHumanInteraction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType);
+                Naval.OnBotInteraction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
+                    nextActivationStateTransitionIndex, Clock.Now);
                 Battery.OnInteraction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
                     nextActivationStateTransitionIndex, Clock.Now);
             });
@@ -471,8 +514,23 @@ namespace HoldfastCommander
             if (!Active) return;
             Guard("OnPlayerKilledVehicle", () => LineManager.OnHorseKilled(victimVehicleId));
         }
-        public void OnShipSpawned(int shipId, GameObject shipObject, FactionCountry shipfaction, ShipType shipType, int shipName) { }
-        public void OnShipDamaged(int shipId, int oldHp, int newHp) { }
+        // Essai naval : navires et dégâts tracés, pour la réparation automatique.
+        public void OnShipSpawned(int shipId, GameObject shipObject, FactionCountry shipfaction, ShipType shipType, int shipName)
+        {
+            if (!Active) return;
+            CmdLog.Info("Navire " + shipId + " apparu : " + shipType + " " + shipfaction + ".");
+            Guard("OnShipSpawned", () =>
+            {
+                NavalProbe.DumpShip(shipId, shipObject);
+                Naval.OnShipSpawned(shipId, shipObject, (int)shipfaction, (int)shipType);
+            });
+        }
+        public void OnShipDamaged(int shipId, int oldHp, int newHp)
+        {
+            if (!Active) return;
+            CmdLog.Info("Navire " + shipId + " endommagé : " + oldHp + " -> " + newHp + " PV.");
+            Guard("OnShipDamaged", () => Naval.OnShipDamaged(shipId, oldHp, newHp));
+        }
         public void OnStartSpectate(int playerId, int spectatedPlayerId) { }
         public void OnStopSpectate(int playerId, int spectatedPlayerId) { }
         public void OnStartFreeflight(int playerId) { }

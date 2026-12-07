@@ -60,6 +60,9 @@ namespace HoldfastCommander
                 PlayerWelcome.Tick(Clock.Now);
                 RaiseRules.Tick();
                 LineManager.Tick(Clock.Now);
+                CavalryRules.Tick(Clock.Now);
+                NavalCrew.Tick(Clock.Now);
+                NavalFleet.Tick(Clock.Now);
                 RoundEvents.Tick();
                 Automod.Tick(Clock.Now);
                 LastStand.Tick(Clock.Now);

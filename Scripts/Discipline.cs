@@ -78,6 +78,14 @@ namespace HoldfastCommander
             Offend(killerId, "tir allié mortel sur " + Players.NameOf(victimId));
         }
 
+        /// <summary>Gifle admin (serverAdmin slap) d'un joueur humain, admins exemptés.</summary>
+        public static void Slap(int playerId, int damage, string reason)
+        {
+            var p = Players.Get(playerId);
+            if (p == null || p.IsBot || p.IsAdmin || LineManager.IsOurBot(playerId)) return;
+            ServerConsole.Execute("serverAdmin slap " + ServerConsole.Id(playerId) + " " + damage + " " + reason.Replace('\n', ' '), "Slap");
+        }
+
         /// <summary>Infraction d'un joueur humain : action suivante de l'échelle.</summary>
         public static void Offend(int playerId, string reason)
         {

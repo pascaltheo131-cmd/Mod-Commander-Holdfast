@@ -35,6 +35,12 @@ namespace HoldfastCommander
         /// <summary>Ordre du menu officier, accepté par le jeu (OnOfficerOrderStart).</summary>
         public static void OnOfficerOrder(int officerId, int order, Vector3 position, float yaw, float now)
         {
+            // Ordres du capitaine de navire : jamais traités comme des ordres de ligne terrestre.
+            if (CommanderConfig.Naval && NavalRules.IsCaptainOrder(order))
+            {
+                NavalCrew.OnCaptainOrder(officerId, order, now);
+                return;
+            }
             // Ralliement d'un sergent joueur : remonte le moral des lignes de son camp autour de lui (lot A, n° 4).
             if (order == GameIds.HighCommandOrderType.SergeantRally)
             {
@@ -58,7 +64,7 @@ namespace HoldfastCommander
                 if (order == GameIds.HighCommandOrderType.OfficerReinforce) RaiseDefault(officerId);
                 return;
             }
-            if (c.Line.IsCrew) return;
+            if (c.Line.IsCrew || c.Line.IsNaval) return;
             c.LastOrderPhrases = PhrasesOfOrder.TryGetValue(order, out var phrases) ? phrases : new int[0];
             c.LastOrderAt = now;
             CmdLog.Info("Ordre " + GameIds.OrderName(order) + " de " + c.Name + " (" + ServerConsole.Num(position.x) + ", "
@@ -98,7 +104,7 @@ namespace HoldfastCommander
                 else if (phrase == GameIds.CharacterVoicePhrase.Reinforce) RaiseDefault(playerId);
                 return;
             }
-            if (c.Line.IsCrew) return;
+            if (c.Line.IsCrew || c.Line.IsNaval) return;
             if (now - c.LastOrderAt <= CommanderConfig.DedupWindow && System.Array.IndexOf(c.LastOrderPhrases, phrase) >= 0)
             {
                 CmdLog.Info("Phrase " + GameIds.PhraseName(phrase) + " de " + c.Name + " ignorée (suit l'ordre du menu).");

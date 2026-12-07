@@ -175,6 +175,9 @@ namespace HoldfastCommander
             return null;
         }
 
+        /// <summary>Range l'arme du joueur, bot ou humain (switchWeapon n'exige pas un bot : SwitchCarbonPlayerWeapon), z106.</summary>
+        public static bool Holster(int playerId) => Run("switchWeapon Unarmed " + ServerConsole.Id(playerId), false);
+
         /// <summary>Met dans les mains du bot cet objet précis de la carte (caisse de munitions : AmmoBox + son id).</summary>
         public static bool CarryItem(int playerId, string carryableType, int itemId) =>
             Run("equipCarryableItem " + carryableType + " " + ServerConsole.Id(playerId) + " " + itemId, false);
@@ -182,6 +185,15 @@ namespace HoldfastCommander
         /// <summary>Action d'un bot sur un objet de la carte (canon, caisse) : objet terrestre, navire -1.</summary>
         public static bool Interact(int playerId, int objectId, int activation, int transition) =>
             Run("interactableObject " + ServerConsole.Id(playerId) + " " + objectId + " -1 " + activation + " " + transition, false);
+
+        /// <summary>Action d'un bot sur un objet d'un navire (canon de bord : 4 0 = quitter, sert à repérer le canon).</summary>
+        public static bool InteractShip(int playerId, int objectId, int shipId, int activation, int transition) =>
+            Run("interactableObject " + ServerConsole.Id(playerId) + " " + objectId + " " + shipId + " " + activation + " " + transition, false);
+
+        /// <summary>Oriente un canon tenu par le bot (après « servir ») : direction et hausse absolues, en degrés, dans le repère
+        /// de la pièce. Le jeu ne borne rien (CannonAimer.SetRotation) : bornes à la charge de l'appelant.</summary>
+        public static bool AimCannon(int playerId, int objectId, int shipId, float yaw, float pitch) =>
+            Run("interactableObjectUpdateCannon " + ServerConsole.Id(playerId) + " " + objectId + " " + shipId + " " + ServerConsole.Num(yaw) + " " + ServerConsole.Num(pitch), false);
 
         /// <summary>Fait descendre de cheval (bot ou vrai joueur : à n'envoyer qu'avec un id voulu).</summary>
         public static bool Dismount(int playerId) => Run("dismountVehicle " + ServerConsole.Id(playerId), false);
@@ -238,6 +250,12 @@ namespace HoldfastCommander
             foreach (var a in playerActions) sb.Append(' ').Append(GameIds.ActionName(a));
             sb.Append(' ').Append(ServerConsole.Id(playerId));
             return Run(sb.ToString());
+        }
+
+        /// <summary>Frappe haute en boucle (marteau de construction : réparation) jusqu au prochain appel avec strike = false.</summary>
+        public static bool MeleeStrikeHigh(int playerId, bool strike)
+        {
+            return Run("playerAction " + (strike ? "MeleeStrikeHigh" : "None") + " " + ServerConsole.Id(playerId));
         }
 
         /// <summary>Frappes de mêlée en boucle dans une direction au hasard (vrai), ou arrêt de la boucle (faux).</summary>

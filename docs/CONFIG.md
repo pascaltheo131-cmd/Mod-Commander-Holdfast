@@ -471,14 +471,19 @@ Infractions comptées par joueur humain pour la manche seulement (remises à zé
 | `tue_ses_bots` | `0` | Au-delà de N bots de sa propre ligne tués par l'officier = infraction (0 = désactivé). |
 | `fol` | `false` | Tir près d'une ligne : un joueur ne peut tirer qu'à moins de `fol_rayon` m d'un bot vivant d'une ligne de bots de son camp (la sienne ou une autre) ; sinon infraction. Canonniers et cavaliers exemptés ; camp sans aucune ligne de bots : pas de contrôle (z78 ; remplace l'ancienne règle des voisins). |
 | `fol_rayon` | `5` | Rayon en mètres (0,5 à 50), mesuré au sol. |
+| `fic` | `false` | Tir en mêlée (FIC) : quand un bot d'une ligne porte des coups (charge ou défense), l'officier et les joueurs du camp à moins de `fol_rayon` m de ses bots ne peuvent plus tirer (gifle `fol_gifle` + échelle `sanctions`), et les ordres de tir de la ligne sont refusés ; libre dès que plus personne de la ligne ne se bat. Canonniers exemptés (z105). |
+| `tir_empeche` | `true` | Tir empêché : un joueur qui épaule alors que le FOL, le FIC ou la charge générale le lui interdit voit son arme rangée (mains nues) avant le coup, avec un message privé. Les coups partis quand même restent sanctionnés (gifle, échelle). Admins exemptés (z106). |
+| `fol_gifle` | `10` | Dégâts de la gifle admin donnée à chaque tir hors ligne (0 à 100 ; 0 = pas de gifle), en plus de l'échelle `sanctions` : le joueur est interrompu dès le premier tir (z102). Admins exemptés. |
 | `charge_generale_temps` | `0` | Charge générale à cet instant de la manche (s) ; le compte à rebours commence `charge_generale_delai` s avant. 0 = jamais. |
-| `charge_generale_pourcent` | `0` | Charge générale quand la part d'humains vivants passe sous ce pourcentage. 0 = jamais. |
+| `charge_generale_pourcent` | `0` | Charge générale quand la part d'humains vivants d'un camp passe sous ce pourcentage (camp de 2 humains au moins). 0 = jamais. |
+| `charge_generale_pourcent_debut` | `300` | Pas de déclenchement au pourcentage avant ce temps de manche (s) : en début de manche, les joueurs à l'écran d'apparition comptent comme morts (z104). |
 | `charge_generale_min` | `10` | Humains en jeu nécessaires au déclenchement par pourcentage. |
 | `charge_generale_delai` | `30` | Compte à rebours annoncé (s). |
 | `cavalerie_ratio` | `5` | Un cavalier joueur (Hussar, Dragoon) pour N joueurs de son camp, au moins 1. Au-delà, le joueur est tué à l'apparition et invité à changer de classe (admins exemptés). 0 = pas de limite. |
 | `cavalerie_taille` | `8` | Cavaliers bots d'un escadron (Hussard, Dragon). Borné par `maxperofficer`. |
 | `cavalerie_quota` | `-1` | Bots cumulés par cavalier joueur et par manche. -1 = `quotaofficier` ; 0 = pas de quota. |
 | `cavalerie_charge_debut` | `60` | Pas de charge de cavalerie bot avant ce temps de manche (s). |
+| `cavalerie_engage` | `15` | Charge automatique : l'officier d'un escadron arrivé à cette distance (m) d'une ligne ennemie (bot ou officier) lance la charge sur elle. 0 = désactivé. Officier tué en pleine charge : l'escadron finit la charge (z104). |
 | `levee_manuelle` | -1 | Secondes de manche à partir desquelles `!ligne` est permis, avant la levée automatique de `levee_attente` (ex. 90 = 16:30 sur une manche de 18:00). Annonce publique à l'ouverture. -1 = comme `levee_attente`. |
 | `levee_auto` | `false` | Levée automatique (désactivée par défaut : les officiers tapent `!ligne` ou `!skirm`). Si `true` : 2 s après l'apparition d'un officier d'infanterie (ligne de `levee_auto_taille` hommes de la classe par défaut) ou d'un Hussar/Dragoon (escadron de 8), s'il n'a pas déjà une ligne ; à l'ouverture des levées (`levee_attente`), tout officier sans ligne reçoit ses hommes. Les plafonds, quotas et refus habituels s'appliquent. |
 | `tirailleurs_nombre` | `9` | Tirailleurs levés par `!skirm` (infanterie légère, sinon carabiniers si la faction n'en a pas), sans porte-drapeau, tambour ni médecin. Ligne ordinaire : l'officier la place avec les ordres habituels (former, suivre, tir) ; elle se forme sur un rang en ordre dispersé : écart d'un à deux hommes entre voisins et décalage avant/arrière d'un demi-pas à un pas, tirés au hasard à chaque ordre de formation ; chaque tirailleur s'accroupit dès qu'il est à sa place et se relève pour marcher. Mêmes plafonds, quotas et délais que `!ligne`. |
@@ -525,4 +530,36 @@ aucun de vivant perd ses bots ; si le jeu n'a pas conclu 4 s plus tard, le mod t
 mod_variable CMD:drapeau_rayon:30
 mod_variable CMD:drapeau_alerte:35
 mod_variable CMD:drapeau_limite:40
+```
+
+## Mode naval
+Équipages de bots sur les navires. Réservé à l'instance navale : laisser `naval` à `false` partout ailleurs.
+
+| Clé | Défaut | Effet |
+| --- | --- | --- |
+| `naval` | `auto` | Mode naval (équipages de bots sur les navires ; FOL et charge générale suspendus). `auto` : détecté à chaque manche d après le mode de jeu (NavalAssault, NavalBattlefield), ce qui permet de mêler manches terrestres et navales sur une instance ; `true` / `false` le forcent (z103). |
+| `naval_portee` | 300 (50 à 800) | Portée de tir des canons de navire (m). |
+| `naval_arc` | 30 (5 à 60) | Demi-arc de tir horizontal des canons (°). |
+| `naval_hausse` | 3 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |
+| `naval_dispersion` | 0.8 (0 à 10) | Erreur de visée des canonniers bots : à chaque tir, direction et hausse décalées au hasard entre ± cette valeur (°). 0 = tir parfait ; plus grand = plus de boulets à l'eau, surtout de loin. |
+| `naval_canonniers_max` | 60 (1 à 60) | Canonniers bots maximum par navire (un par canon en dessous ; frégate 50 canons = 50). Moins de canonniers que de canons : ils servent le bord choisi par le capitaine et changent de bord avec lui. |
+| `naval_navires` | 5 (0 à 20) | Navires minimum sur l'eau en mode naval : le mod complète ceux de la carte (type au hasard, camp qui en a le moins). 0 = rien. |
+| `naval_navires_delai` | 30 (s) | Après un naufrage, délai avant qu'un nouveau navire apparaisse dans ce camp. |
+| `naval_navires_types` | tous (sauf 1914) | Types tirés au hasard, séparés par des virgules : Schooner8Gun, Schooner2Gun, Corvette8Gun, Brigsloop13Gun, Frigate50Gun, Gunboat, Rocketboat, Rowboat, SchoonerLanding. |
+| `naval_reparateurs` | 2 (0 à 4) | Réparateurs par navire. |
+| `naval_remplacement` | 5 (0 à 120) | Délai avant remplacement d'un membre d'équipage mort (s). |
+
+Prérequis de l'instance, dans les lignes « extra » de la rotation : `festive_season_override None` (pas de saison festive : sinon boulets de Noël)
+et `order_cooldown_override <CaptainOrder> 2` (ordres de capitaine rapides).
+
+```
+mod_variable CMD:naval:true
+mod_variable CMD:naval_portee:300
+mod_variable CMD:naval_arc:30
+mod_variable CMD:naval_hausse:3
+mod_variable CMD:naval_dispersion:0.8
+mod_variable CMD:naval_navires:5
+mod_variable CMD:naval_navires_delai:30
+mod_variable CMD:naval_reparateurs:2
+mod_variable CMD:naval_remplacement:5
 ```
