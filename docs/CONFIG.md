@@ -538,9 +538,9 @@ mod_variable CMD:drapeau_limite:40
 | Clé | Défaut | Effet |
 | --- | --- | --- |
 | `naval` | `auto` | Mode naval (équipages de bots sur les navires ; FOL et charge générale suspendus). `auto` : détecté à chaque manche d après le mode de jeu (NavalAssault, NavalBattlefield), ce qui permet de mêler manches terrestres et navales sur une instance ; `true` / `false` le forcent (z103). |
-| `naval_portee` | 300 (50 à 800) | Portée de tir des canons de navire (m). |
+| `naval_portee` | 600 (50 à 1500) | Portée de tir des canons de navire (m). |
 | `naval_arc` | 30 (5 à 60) | Demi-arc de tir horizontal des canons (°). |
-| `naval_hausse` | 3 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |
+| `naval_hausse` | 1 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |
 | `naval_dispersion` | 0.8 (0 à 10) | Erreur de visée des canonniers bots : à chaque tir, direction et hausse décalées au hasard entre ± cette valeur (°). 0 = tir parfait ; plus grand = plus de boulets à l'eau, surtout de loin. |
 | `naval_canonniers_max` | 60 (1 à 60) | Canonniers bots maximum par navire (un par canon en dessous ; frégate 50 canons = 50). Moins de canonniers que de canons : ils servent le bord choisi par le capitaine et changent de bord avec lui. |
 | `naval_navires` | 5 (0 à 20) | Navires minimum sur l'eau en mode naval : le mod complète ceux de la carte (type au hasard, camp qui en a le moins). 0 = rien. |
@@ -554,9 +554,9 @@ et `order_cooldown_override <CaptainOrder> 2` (ordres de capitaine rapides).
 
 ```
 mod_variable CMD:naval:true
-mod_variable CMD:naval_portee:300
+mod_variable CMD:naval_portee:600
 mod_variable CMD:naval_arc:30
-mod_variable CMD:naval_hausse:3
+mod_variable CMD:naval_hausse:1
 mod_variable CMD:naval_dispersion:0.8
 mod_variable CMD:naval_navires:5
 mod_variable CMD:naval_navires_delai:30
