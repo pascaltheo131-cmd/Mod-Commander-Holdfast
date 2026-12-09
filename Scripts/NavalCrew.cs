@@ -48,7 +48,7 @@ namespace HoldfastCommander
             // Le capitaine suivant hérite de l'équipage : jamais un deuxième.
             s.CaptainId = p.Id;
             if (HasCrew(s)) return;
-            s.Crew = LineManager.RaiseNavalCrew(s, p, Naval.WantGunners(s), CommanderConfig.NavalRepairers);
+            s.Crew = LineManager.RaiseNavalCrew(s, p, Naval.WantGunners(s), Naval.WantRepairers(s));
             if (s.Crew == null)
             {
                 CmdLog.Info("[NAV] Navire " + s.Id + " : plafond de bots atteint, pas d'équipage.");
@@ -153,7 +153,7 @@ namespace HoldfastCommander
         // Manquants (morts, places abandonnées) remplacés NavalRespawn s après le premier manque, tous ensemble, sous le plafond de bots.
         private static void TickRespawn(Ship s, float now)
         {
-            if (!Missing(s.Crew, Naval.WantGunners(s), CommanderConfig.NavalRepairers, out var role)) { s.ShortSince = -1f; return; }
+            if (!Missing(s.Crew, Naval.WantGunners(s), Naval.WantRepairers(s), out var role)) { s.ShortSince = -1f; return; }
             if (s.ShortSince < 0f) { s.ShortSince = now; return; }
             if (!NavalRules.RespawnDue(s.ShortSince, now, CommanderConfig.NavalRespawn)) return;
             // Bordée : tous les morts du même moment repartent ensemble (Missing compte les demandes déjà en file).
@@ -161,7 +161,7 @@ namespace HoldfastCommander
             {
                 if (!LineManager.AddNavalBot(s.Crew, role)) return; // plafond : nouvel essai à l'image suivante
                 CmdLog.Info("[NAV] Navire " + s.Id + " : remplaçant demandé (" + role + ").");
-            } while (Missing(s.Crew, Naval.WantGunners(s), CommanderConfig.NavalRepairers, out role));
+            } while (Missing(s.Crew, Naval.WantGunners(s), Naval.WantRepairers(s), out role));
             s.ShortSince = -1f;
         }
 

@@ -541,12 +541,13 @@ mod_variable CMD:drapeau_limite:40
 | `naval_portee` | 600 (50 à 1500) | Portée de tir des canons de navire (m). |
 | `naval_arc` | 30 (5 à 60) | Demi-arc de tir horizontal des canons (°). |
 | `naval_hausse` | 2 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |
-| `naval_dispersion` | 0.8 (0 à 10) | Erreur de visée des canonniers bots : à chaque tir, direction et hausse décalées au hasard entre ± cette valeur (°). 0 = tir parfait ; plus grand = plus de boulets à l'eau, surtout de loin. |
+| `naval_dispersion` | 2 (0 à 10) | Erreur de visée des canonniers bots : à chaque tir, le point d'impact est tiré au hasard dans un cercle autour de la cible, de rayon distance × tan(cette valeur en °) (2 ≈ 11 m à 300 m). 0 = tir parfait. |
 | `naval_canonniers_max` | 60 (1 à 60) | Canonniers bots maximum par navire (un par canon en dessous ; frégate 50 canons = 50). Moins de canonniers que de canons : ils servent le bord choisi par le capitaine et changent de bord avec lui. |
 | `naval_navires` | 5 (0 à 20) | Navires minimum sur l'eau en mode naval : le mod complète ceux de la carte (type au hasard, camp qui en a le moins). 0 = rien. |
 | `naval_navires_delai` | 30 (s) | Après un naufrage, délai avant qu'un nouveau navire apparaisse dans ce camp. |
 | `naval_navires_types` | tous (sauf 1914) | Types tirés au hasard, séparés par des virgules : Schooner8Gun, Schooner2Gun, Corvette8Gun, Brigsloop13Gun, Frigate50Gun, Gunboat, Rocketboat, Rowboat, SchoonerLanding. |
 | `naval_reparateurs` | 2 (0 à 4) | Réparateurs par navire. |
+| `naval_reparateurs_fregate` | 5 (0 à 8) | Réparateurs d'un navire de 30 canons et plus (frégate), à la place de naval_reparateurs. |
 | `naval_remplacement` | 5 (0 à 120) | Délai avant remplacement d'un membre d'équipage mort (s). |
 
 Prérequis de l'instance, dans les lignes « extra » de la rotation : `festive_season_override None` (pas de saison festive : sinon boulets de Noël)
@@ -557,9 +558,10 @@ mod_variable CMD:naval:true
 mod_variable CMD:naval_portee:600
 mod_variable CMD:naval_arc:30
 mod_variable CMD:naval_hausse:2
-mod_variable CMD:naval_dispersion:0.8
+mod_variable CMD:naval_dispersion:2
 mod_variable CMD:naval_navires:5
 mod_variable CMD:naval_navires_delai:30
 mod_variable CMD:naval_reparateurs:2
+mod_variable CMD:naval_reparateurs_fregate:5
 mod_variable CMD:naval_remplacement:5
 ```
