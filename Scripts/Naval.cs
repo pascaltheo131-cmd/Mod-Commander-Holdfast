@@ -136,6 +136,9 @@ namespace HoldfastCommander
         /// <summary>Canonniers voulus : un par canon, au plus naval_canonniers_max (60 : frégate 50 canons = 50).</summary>
         public static int WantGunners(Ship s) => Mathf.Min(s.Cannons.Count, CommanderConfig.NavalGunnersMax);
 
+        /// <summary>Réparateurs voulus : naval_reparateurs_fregate sur un navire de 30 canons et plus (frégate), naval_reparateurs sinon.</summary>
+        public static int WantRepairers(Ship s) => s.Cannons.Count >= 30 ? CommanderConfig.NavalRepairersFrigate : CommanderConfig.NavalRepairers;
+
         public static void Clear()
         {
             foreach (var s in Ships.Values) NavalCrew.Remove(s, "fin de manche");
@@ -250,11 +253,11 @@ namespace HoldfastCommander
                     if (t != null && (best == null || (t.position - from).sqrMagnitude < (best.position - from).sqrMagnitude)) best = t;
                 if (best == null) return centre;
                 // Collisionneur du point s'il en a un (le pivot peut être au plancher).
-                return RepairContact(best, new Vector3(centre.x, best.position.y + 1.2f, centre.z));
+                return RepairContact(best, new Vector3(centre.x, best.position.y + 1.2f, centre.z), from);
             }
             // Le pivot d'une pièce (Part.position) peut être loin de sa forme : on vise le point de ses collisionneurs le plus proche
             // du centre du pont, là où le coup de marteau du jeu (raycast court depuis l'arme, ServerMeleeStrikeManager) la touche (z87).
-            return RepairContact(j.Part, new Vector3(centre.x, from.y + 1.2f, centre.z));
+            return RepairContact(j.Part, new Vector3(centre.x, from.y + 1.2f, centre.z), from);
         }
 
         // Poste de frappe : à RepairGap m du point visé, côté centre du navire, sur le sol au niveau du point. Avant z93 le réparateur
@@ -280,7 +283,7 @@ namespace HoldfastCommander
         public static bool Reachable(Ship s, RepairJob j, Vector3 from)
         {
             var centre = s.Body != null ? s.Body.transform.position : from;
-            var contact = RepairContact(j.Part, new Vector3(centre.x, from.y + 1.2f, centre.z));
+            var contact = RepairContact(j.Part, new Vector3(centre.x, from.y + 1.2f, centre.z), from);
             var feet = RepairWorkPosition(s, j, from, out _).y; // sol du poste, au niveau de la pièce (z90)
             var ok = contact.y - feet <= RepairReach;
             if (!ok && _unreachableLogged.Add(j))
@@ -289,14 +292,28 @@ namespace HoldfastCommander
         }
 
         // Point le plus proche de near sur les collisionneurs actifs (non déclencheurs) de la pièce ; son pivot sinon.
-        public static Vector3 RepairContact(Transform part, Vector3 near)
+        // side : où se tient le bot ; sert aux maillages creux (coque de frégate) dont la boîte contient near.
+        public static Vector3 RepairContact(Transform part, Vector3 near, Vector3 side)
         {
             var best = part.position;
             var bestD = float.MaxValue;
             foreach (var c in part.GetComponentsInChildren<Collider>(false))
             {
                 if (!c.enabled || c.isTrigger) continue;
-                var p = c is MeshCollider m && !m.convex ? c.bounds.ClosestPoint(near) : c.ClosestPoint(near);
+                Vector3 p;
+                if (!(c is MeshCollider m) || m.convex) p = c.ClosestPoint(near);
+                else if (!c.bounds.Contains(near)) p = c.bounds.ClosestPoint(near);
+                else
+                {
+                    // near dans la boîte : ClosestPoint le rendait tel quel, le réparateur frappait l'air au milieu du pont (frégate, z112).
+                    // On prend la paroi du côté du bot : rayon horizontal de l'extérieur vers near.
+                    var dir = new Vector3(side.x - near.x, 0f, side.z - near.z);
+                    if (dir.sqrMagnitude < 0.01f) dir = part.right;
+                    dir.Normalize();
+                    var far = c.bounds.extents.magnitude * 2f;
+                    if (!c.Raycast(new Ray(near + dir * far, -dir), out var hit, far)) continue;
+                    p = hit.point;
+                }
                 var dd = (p - near).sqrMagnitude;
                 if (dd < bestD) { bestD = dd; best = p; }
             }
