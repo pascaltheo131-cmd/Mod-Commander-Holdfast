@@ -131,7 +131,9 @@ namespace HoldfastCommander
                 ServerConsole.Execute("vehiclesManager forceCappedSpeed false", "Charge générale");
                 _cavalryCapped = false;
             }
-            if (ArtyStart > 0f)
+            // Manche navale : horaire d’artillerie sans objet (TickArtyRelease, sous TickCharge, n’y tourne pas), z109.
+            var start = CommanderConfig.Naval ? 0f : ArtyStart;
+            if (start > 0f)
             {
                 SetArty(false);
                 _artyTouched = true;
@@ -143,7 +145,7 @@ namespace HoldfastCommander
                 SetArty(true);
                 _artyTouched = false;
             }
-            if (ArtyStart <= 0f) _artyReleased = true;
+            if (start <= 0f) _artyReleased = true;
         }
 
         /// <summary>Tir d'artillerie ouvert (horaire CMD:arty_debut passé, pas de charge générale) : lu par le pointeur bot.</summary>
@@ -283,10 +285,10 @@ namespace HoldfastCommander
             ServerConsole.Private(playerId, "Tir interdit : " + why + ". | Firing not allowed here.");
         }
 
-        /// <summary>Contre-batterie trop tôt : Cannoneer tué par un Cannoneer adverse.</summary>
+        /// <summary>Contre-batterie trop tôt : Cannoneer tué par un Cannoneer adverse. Rien en manche navale (z109).</summary>
         public static void OnKill(int killerId, int victimId)
         {
-            if (ArtyOnArty <= 0f || RoundTime.Elapsed >= ArtyOnArty) return;
+            if (CommanderConfig.Naval || ArtyOnArty <= 0f || RoundTime.Elapsed >= ArtyOnArty) return;
             var k = Players.Get(killerId);
             var v = Players.Get(victimId);
             if (k == null || v == null || k.IsBot || k.Faction == v.Faction) return;

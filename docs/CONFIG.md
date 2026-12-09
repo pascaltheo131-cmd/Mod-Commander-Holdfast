@@ -494,8 +494,8 @@ Infractions comptées par joueur humain pour la manche seulement (remises à zé
 Pendant la charge générale, les lignes des joueurs passent en mêlée sans quitter les ordres de leur officier : baïonnette au canon,
 ordres de tir refusés, cavaliers bots et joueurs à pied (`dismountVehicle`). Les lignes IA chargent. Une charge de cavalerie bot
 refuse un fantassin bot baïonnette au canon tourné vers elle à moins de 12 m, sauf au grand galop.
-| `arty_debut` | `0` | Artillerie interdite (`set allowArtyFiring false`) 3 s après le début de manche, puis permise à cet instant (s) avec annonce. 0 = le mod n'y touche pas. |
-| `arty_contre_arty` | `0` | Cannoneer tué par un Cannoneer adverse avant cet instant (s) = infraction. |
+| `arty_debut` | `0` | Artillerie interdite (`set allowArtyFiring false`) 3 s après le début de manche, puis permise à cet instant (s) avec annonce. 0 = le mod n’y touche pas. Sans effet en manche navale (z109). |
+| `arty_contre_arty` | `0` | Cannoneer tué par un Cannoneer adverse avant cet instant (s) = infraction. Sans effet en manche navale (z109). |
 | `annonce1` … `annonce10` | — | Annonce publique `<secondes>:<texte>` à cet instant de la manche (`off` pour retirer). |
 
 Charge générale : toutes les lignes de bots chargent, artillerie interdite, chevaux plafonnés (`vehiclesManager forceCappedSpeed true` + `cappedSpeed 2`, rendus à la manche suivante), cavaliers bots au petit galop au plus, tir au pistolet = infraction.

@@ -100,7 +100,7 @@ namespace HoldfastCommander
         public static int DefaultLineSize = 12;
         /// <summary>Recul de la ligne sur la phrase Retreat, en mètres.</summary>
         public static float RetreatDistance = 20f;
-        /// <summary>Mode naval : équipages de bots sur les navires, règles terrestres (FOL, charge générale) suspendues. Détecté à
+        /// <summary>Mode naval : équipages de bots sur les navires, règles terrestres (FOL, FIC, charge générale, horaire d’artillerie, contre-batterie) suspendues. Détecté à
         /// chaque manche d'après le mode de jeu (NavalAssault, NavalBattlefield) ; CMD:naval:true|false le force, auto (défaut)
         /// rend la détection (z103 : une instance peut mêler manches terrestres et navales).</summary>
         public static bool Naval => NavalForced ?? NavalRound;

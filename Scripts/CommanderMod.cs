@@ -16,7 +16,7 @@ namespace HoldfastCommander
     {
         private const string ModVersion = "0.5.0";
         /// <summary>Date de construction, mise à jour à chaque passe (permet de voir si le Workshop est à jour).</summary>
-        private const string BuildDate = "2026-12-09z108";
+        private const string BuildDate = "2026-12-09z109";
 
         private static bool _isServer;
         private static bool _started;
@@ -89,7 +89,7 @@ namespace HoldfastCommander
                 // Par nom : les numéros de GameplayMode du jeu ne suivent pas l'ordre de la référence (ArmyAssault = 4).
                 CommanderConfig.NavalRound = gameplayMode == GameplayMode.NavalAssault || gameplayMode == GameplayMode.NavalBattlefield;
                 CmdLog.Info("Manche " + gameplayMode + " sur " + mapName + " : " + (CommanderConfig.Naval
-                    ? "navale (équipages de navires ; FOL et charge générale suspendus)" : "terrestre") + ".");
+                    ? "navale (équipages de navires ; FOL, charge générale et règles d’artillerie suspendus)" : "terrestre") + ".");
                 LineManager.InvalidateCap();
                 Quota.ResetAll();
                 Players.RemoveBots();
