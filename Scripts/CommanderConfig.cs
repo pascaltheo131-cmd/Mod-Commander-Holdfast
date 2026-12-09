@@ -111,7 +111,7 @@ namespace HoldfastCommander
         /// <summary>Demi-arc de tir horizontal des canons, en degrés (CMD:naval_arc).</summary>
         public static float NavalArc = 30f;
         /// <summary>Hausse des canons de navire, en degrés par 100 m de distance (CMD:naval_hausse, z84).</summary>
-        public static float NavalElevation = 1f;
+        public static float NavalElevation = 2f;
         /// <summary>Erreur de visée des canonniers bots, tirée au hasard par tir entre ± cette valeur en degrés (CMD:naval_dispersion, z86).</summary>
         public static float NavalSpread = 0.8f;
         /// <summary>Flotte (z95) : navires minimum sur l'eau (0 = pas de complément), délai après un naufrage, types tirés au hasard.</summary>
