@@ -472,7 +472,7 @@ Infractions comptées par joueur humain pour la manche seulement (remises à zé
 | `fol` | `false` | Tir près d'une ligne : un joueur ne peut tirer qu'à moins de `fol_rayon` m d'un bot vivant d'une ligne de bots de son camp (la sienne ou une autre) ; sinon infraction. Canonniers et cavaliers exemptés ; camp sans aucune ligne de bots : pas de contrôle (z78 ; remplace l'ancienne règle des voisins). |
 | `fol_rayon` | `5` | Rayon en mètres (0,5 à 50), mesuré au sol. |
 | `fic` | `false` | Tir en mêlée (FIC) : quand un bot d'une ligne porte des coups (charge ou défense), l'officier et les joueurs du camp à moins de `fol_rayon` m de ses bots ne peuvent plus tirer (gifle `fol_gifle` + échelle `sanctions`), et les ordres de tir de la ligne sont refusés ; libre dès que plus personne de la ligne ne se bat. Canonniers exemptés (z105). |
-| `tir_empeche` | `true` | Tir empêché : un joueur qui épaule alors que le FOL, le FIC ou la charge générale le lui interdit voit son arme rangée (mains nues) avant le coup, avec un message privé. Les coups partis quand même restent sanctionnés (gifle, échelle). Admins exemptés (z106). |
+| `tir_empeche` | `true` | Tir empêché : un joueur qui épaule alors que le FOL, le FIC ou la charge générale le lui interdit reçoit une gifle de 1 dégât qui interrompt sa visée avant le coup, avec un message privé (z108 ; avant : arme rangée, qui bloquait le personnage). Les coups partis quand même restent sanctionnés (gifle, échelle). Admins exemptés (z106). |
 | `fol_gifle` | `10` | Dégâts de la gifle admin donnée à chaque tir hors ligne (0 à 100 ; 0 = pas de gifle), en plus de l'échelle `sanctions` : le joueur est interrompu dès le premier tir (z102). Admins exemptés. |
 | `charge_generale_temps` | `0` | Charge générale à cet instant de la manche (s) ; le compte à rebours commence `charge_generale_delai` s avant. 0 = jamais. |
 | `charge_generale_pourcent` | `0` | Charge générale quand la part d'humains vivants d'un camp passe sous ce pourcentage (camp de 2 humains au moins). 0 = jamais. |
@@ -494,8 +494,8 @@ Infractions comptées par joueur humain pour la manche seulement (remises à zé
 Pendant la charge générale, les lignes des joueurs passent en mêlée sans quitter les ordres de leur officier : baïonnette au canon,
 ordres de tir refusés, cavaliers bots et joueurs à pied (`dismountVehicle`). Les lignes IA chargent. Une charge de cavalerie bot
 refuse un fantassin bot baïonnette au canon tourné vers elle à moins de 12 m, sauf au grand galop.
-| `arty_debut` | `0` | Artillerie interdite (`set allowArtyFiring false`) 3 s après le début de manche, puis permise à cet instant (s) avec annonce. 0 = le mod n'y touche pas. |
-| `arty_contre_arty` | `0` | Cannoneer tué par un Cannoneer adverse avant cet instant (s) = infraction. |
+| `arty_debut` | `0` | Artillerie interdite (`set allowArtyFiring false`) 3 s après le début de manche, puis permise à cet instant (s) avec annonce. 0 = le mod n’y touche pas. Sans effet en manche navale (z109). |
+| `arty_contre_arty` | `0` | Cannoneer tué par un Cannoneer adverse avant cet instant (s) = infraction. Sans effet en manche navale (z109). |
 | `annonce1` … `annonce10` | — | Annonce publique `<secondes>:<texte>` à cet instant de la manche (`off` pour retirer). |
 
 Charge générale : toutes les lignes de bots chargent, artillerie interdite, chevaux plafonnés (`vehiclesManager forceCappedSpeed true` + `cappedSpeed 2`, rendus à la manche suivante), cavaliers bots au petit galop au plus, tir au pistolet = infraction.
@@ -538,9 +538,9 @@ mod_variable CMD:drapeau_limite:40
 | Clé | Défaut | Effet |
 | --- | --- | --- |
 | `naval` | `auto` | Mode naval (équipages de bots sur les navires ; FOL et charge générale suspendus). `auto` : détecté à chaque manche d après le mode de jeu (NavalAssault, NavalBattlefield), ce qui permet de mêler manches terrestres et navales sur une instance ; `true` / `false` le forcent (z103). |
-| `naval_portee` | 300 (50 à 800) | Portée de tir des canons de navire (m). |
+| `naval_portee` | 600 (50 à 1500) | Portée de tir des canons de navire (m). |
 | `naval_arc` | 30 (5 à 60) | Demi-arc de tir horizontal des canons (°). |
-| `naval_hausse` | 3 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |
+| `naval_hausse` | 1 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |
 | `naval_dispersion` | 0.8 (0 à 10) | Erreur de visée des canonniers bots : à chaque tir, direction et hausse décalées au hasard entre ± cette valeur (°). 0 = tir parfait ; plus grand = plus de boulets à l'eau, surtout de loin. |
 | `naval_canonniers_max` | 60 (1 à 60) | Canonniers bots maximum par navire (un par canon en dessous ; frégate 50 canons = 50). Moins de canonniers que de canons : ils servent le bord choisi par le capitaine et changent de bord avec lui. |
 | `naval_navires` | 5 (0 à 20) | Navires minimum sur l'eau en mode naval : le mod complète ceux de la carte (type au hasard, camp qui en a le moins). 0 = rien. |
@@ -554,9 +554,9 @@ et `order_cooldown_override <CaptainOrder> 2` (ordres de capitaine rapides).
 
 ```
 mod_variable CMD:naval:true
-mod_variable CMD:naval_portee:300
+mod_variable CMD:naval_portee:600
 mod_variable CMD:naval_arc:30
-mod_variable CMD:naval_hausse:3
+mod_variable CMD:naval_hausse:1
 mod_variable CMD:naval_dispersion:0.8
 mod_variable CMD:naval_navires:5
 mod_variable CMD:naval_navires_delai:30

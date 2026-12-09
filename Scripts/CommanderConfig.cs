@@ -100,18 +100,18 @@ namespace HoldfastCommander
         public static int DefaultLineSize = 12;
         /// <summary>Recul de la ligne sur la phrase Retreat, en mètres.</summary>
         public static float RetreatDistance = 20f;
-        /// <summary>Mode naval : équipages de bots sur les navires, règles terrestres (FOL, charge générale) suspendues. Détecté à
+        /// <summary>Mode naval : équipages de bots sur les navires, règles terrestres (FOL, FIC, charge générale, horaire d’artillerie, contre-batterie) suspendues. Détecté à
         /// chaque manche d'après le mode de jeu (NavalAssault, NavalBattlefield) ; CMD:naval:true|false le force, auto (défaut)
         /// rend la détection (z103 : une instance peut mêler manches terrestres et navales).</summary>
         public static bool Naval => NavalForced ?? NavalRound;
         public static bool? NavalForced;
         public static bool NavalRound;
         /// <summary>Portée de tir des canons de navire, en mètres (CMD:naval_portee).</summary>
-        public static float NavalRange = 300f;
+        public static float NavalRange = 600f;
         /// <summary>Demi-arc de tir horizontal des canons, en degrés (CMD:naval_arc).</summary>
         public static float NavalArc = 30f;
         /// <summary>Hausse des canons de navire, en degrés par 100 m de distance (CMD:naval_hausse, z84).</summary>
-        public static float NavalElevation = 3f;
+        public static float NavalElevation = 1f;
         /// <summary>Erreur de visée des canonniers bots, tirée au hasard par tir entre ± cette valeur en degrés (CMD:naval_dispersion, z86).</summary>
         public static float NavalSpread = 0.8f;
         /// <summary>Flotte (z95) : navires minimum sur l'eau (0 = pas de complément), délai après un naufrage, types tirés au hasard.</summary>
@@ -393,7 +393,7 @@ namespace HoldfastCommander
                 case "pauselevee": case "pauselevée": RaisePause = ParseFloat(key, value, 0f, 600f, RaisePause); break;
                 case "lignedefaut": case "lignedéfaut": DefaultLineSize = ParseInt(key, value, 0, 100, DefaultLineSize); break;
                 case "naval": NavalForced = value.Trim().ToLowerInvariant() == "auto" ? (bool?)null : ParseBool(key, value, Naval); break;
-                case "naval_portee": NavalRange = ParseFloat(key, value, 50f, 800f, NavalRange); break;
+                case "naval_portee": NavalRange = ParseFloat(key, value, 50f, 1500f, NavalRange); break;
                 case "naval_arc": NavalArc = ParseFloat(key, value, 5f, 60f, NavalArc); break;
                 case "naval_hausse": NavalElevation = ParseFloat(key, value, 0f, 10f, NavalElevation); break;
                 case "naval_dispersion": NavalSpread = ParseFloat(key, value, 0f, 10f, NavalSpread); break;
