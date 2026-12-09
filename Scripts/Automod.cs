@@ -22,7 +22,7 @@ namespace HoldfastCommander
         /// camp dont un bot se bat ; ordres de tir de cette ligne refusés. Sanction : gifle FolSlap + échelle (z105).</summary>
         public static bool FicEnabled;
         /// <summary>Tir empêché (CMD:tir_empeche) : un joueur qui épaule alors que FOL, FIC ou la charge générale le lui interdit voit
-        /// son arme rangée avant le coup (z106). La sanction au tir reste pour les coups partis quand même.</summary>
+        /// sa visée interrompue par une gifle de 1 dégât avant le coup (z108 ; z106 rangeait l'arme et bloquait le personnage). La sanction au tir reste pour les coups partis quand même.</summary>
         public static bool PreventShots = true;
         /// <summary>Instant (s de manche) de la charge générale, 0 = jamais au temps.</summary>
         public static float ChargeTime;
@@ -265,8 +265,9 @@ namespace HoldfastCommander
         private static readonly Dictionary<int, float> AimWarned = new Dictionary<int, float>();
 
         /// <summary>
-        /// Joueur qui épaule (StartAimingFirearm dans son paquet) alors que le tir lui est interdit : son arme à feu est rangée
-        /// (« carbonPlayers switchWeapon Unarmed », accepté par le jeu pour tout joueur) avant qu'il tire, z106. Admins exemptés.
+        /// Joueur qui épaule (StartAimingFirearm dans son paquet) alors que le tir lui est interdit : gifle admin de 1 dégât qui
+        /// interrompt la visée avant le coup, z108. Plus de « switchWeapon Unarmed » (z106) : imposé côté serveur à un humain, il
+        /// désynchronisait son client (personnage bloqué, vu en jeu). Admins exemptés.
         /// </summary>
         public static void OnHumanAim(int playerId, float now)
         {
@@ -275,10 +276,10 @@ namespace HoldfastCommander
             if (p == null || p.IsAdmin) return;
             var why = ShotForbidden(p, out _);
             if (why == null) return;
-            var ok = BotCommands.Holster(playerId);
-            if (AimWarned.TryGetValue(playerId, out var last) && now - last < 3f) return;
+            if (AimWarned.TryGetValue(playerId, out var last) && now - last < 1f) return;
             AimWarned[playerId] = now;
-            CmdLog.Info(p.Name + " épaule : " + why + (ok ? ", arme rangée." : ", rangement refusé par le jeu."));
+            Discipline.Slap(playerId, 1, "Tir interdit : " + why);
+            CmdLog.Info(p.Name + " épaule : " + why + ", visée interrompue (gifle).");
             ServerConsole.Private(playerId, "Tir interdit : " + why + ". | Firing not allowed here.");
         }
 
