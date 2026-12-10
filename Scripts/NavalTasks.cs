@@ -274,7 +274,8 @@ namespace HoldfastCommander
             if (_job == null) { GoHome(bot, pos); return false; }
 
             var work = Naval.RepairWorkPosition(_ship, _job, pos, out var yaw);
-            if (Line.Flat(work - pos).magnitude > InRange)
+            // Hauteur comprise : sur le mauvais pont le bot se croyait arrivé et frappait à travers le plancher (z113).
+            if (Line.Flat(work - pos).magnitude > InRange || Mathf.Abs(work.y - pos.y) > 1f)
             {
                 EndStrike(bot); // jamais de frappe de loin
                 if (_walkSince < 0f) _walkSince = now;

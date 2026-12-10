@@ -15,7 +15,7 @@ namespace HoldfastCommander
         private const float CastHeight = 30f;
         private const float CastLength = 80f;
 
-        public static bool TryFind(Vector3 at, float referenceY, out Vector3 point)
+        public static bool TryFind(Vector3 at, float referenceY, out Vector3 point, float maxY = float.MaxValue)
         {
             point = at;
             var origin = new Vector3(at.x, referenceY + CastHeight, at.z);
@@ -28,7 +28,7 @@ namespace HoldfastCommander
                 if (IsVegetation(hit.collider)) continue;
                 var y = hit.point.y;
                 if (Mathf.Abs(y - referenceY) > MaxHeightGap) continue;
-                if (y <= bestY) continue;
+                if (y <= bestY || y > maxY) continue;
                 bestY = y;
                 found = true;
             }

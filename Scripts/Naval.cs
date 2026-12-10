@@ -268,7 +268,8 @@ namespace HoldfastCommander
             var contact = RepairTarget(s, j, from);
             var stand = NavalRules.RepairStand(contact, centre, from.y, RepairGap, out yaw);
             // Sol sous le poste au niveau de la pièce : le réparateur logé en cale montait frapper le pont par en dessous (z90).
-            if (Ground.TryFind(stand, contact.y - 1f, out var floor)) stand.y = floor.y;
+            // Plancher sous le point visé, pas le plus haut : en batterie basse le pont supérieur passait, bot 1,6 m au-dessus du canon (z113).
+            if (Ground.TryFind(stand, contact.y - 1f, out var floor, contact.y + 0.1f)) stand.y = floor.y;
             return stand;
         }
 
