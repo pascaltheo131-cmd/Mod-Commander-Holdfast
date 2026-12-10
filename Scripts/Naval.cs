@@ -54,6 +54,7 @@ namespace HoldfastCommander
         public Transform Wheel;
         public int SideLogged;
         public int Side; // bord choisi par le capitaine (Naval.ActiveSide)
+        public float BoardingUntil = -1f; // ordre d abordage du capitaine (22) valable jusqu à cet instant (z113)
         public readonly List<RepairJob> Repairs = new List<RepairJob>();
     }
 

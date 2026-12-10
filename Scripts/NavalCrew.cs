@@ -114,6 +114,7 @@ namespace HoldfastCommander
                 TickRespawn(s, now);
                 TickGunners(s, now);
                 TickRepairers(s, now);
+                TickMelee(s, now);
                 TickBind(s, now);
                 TickOverboard(s, now);
             }
@@ -135,6 +136,7 @@ namespace HoldfastCommander
             foreach (var b in s.Crew.Bots)
             {
                 if (!b.Alive || b.PlayerId < 0 || !b.TryGetPosition(out var pos)) continue;
+                if (b.Movement is NavalMeleeTask m && m.Deck != s) continue; // à l abordage : TickMelee le ramène
                 var d = Line.Flat(pos - centre).magnitude;
                 if (d <= OverboardDistance) { _overboardTries.Remove(b); continue; }
                 _overboardTries.TryGetValue(b, out var tries);
@@ -231,6 +233,12 @@ namespace HoldfastCommander
             if ((order == 19 || order == 20 || order == 29) && s.Body != null)
                 s.Side = p.CameraForward.sqrMagnitude > 0.1f ? NavalRules.LookSide(Vector3.Dot(p.CameraForward, s.Body.transform.right)) : 0;
             if (order == 19) { CmdLog.Info("[NAV] Navire " + s.Id + " : ordre 19, " + Naval.SideName(s.Side) + "."); return; }
+            if (order == 22)
+            {
+                s.BoardingUntil = now + BoardingWindow;
+                CmdLog.Info("[NAV] Navire " + s.Id + " : ordre d abordage (" + BoardingWindow + " s).");
+                return;
+            }
             if (order == 29) s.FireMode = FireMode.AtWill;
             else if (order == 30)
             {
@@ -290,7 +298,7 @@ namespace HoldfastCommander
             foreach (var c in s.Cannons)
             {
                 allowed.Add(Allowed(s, c, side));
-                manned.Add(c.Gunner != null && c.Gunner.Alive && c.HumanId < 0 && !c.Fire);
+                manned.Add(c.Gunner != null && c.Gunner.Alive && c.HumanId < 0 && !c.Fire && !(c.Gunner.Movement is NavalMeleeTask));
             }
             NavalRules.Reassign(allowed, manned, out var from, out var to);
             if (from < 0) return;
@@ -303,12 +311,74 @@ namespace HoldfastCommander
             if (s.SideLogged != side) { s.SideLogged = side; CmdLog.Info("[NAV] Navire " + s.Id + " : canonniers vers " + Naval.SideName(side) + "."); }
         }
 
+        // ---- Abordage et défense (z113) ----
+
+        private const float BoardingWindow = 90f;  // durée de l ordre 22
+        // shortcut: bord à bord = centres à moins de 25 m (frégates côte à côte ~15 m), régler si l abordage part de trop loin.
+        private const float AlongsideDistance = 25f;
+        private const float DefendRadius = 10f;
+        private const float CalmDelay = 4f;
+
+        private static bool Alongside(Ship a, Ship b) =>
+            a.Body != null && b != null && b.Body != null && Naval.Ships.ContainsKey(b.Id)
+            && Line.Flat(a.Body.transform.position - b.Body.transform.position).magnitude <= AlongsideDistance;
+
+        private static Ship EnemyAlongside(Ship s)
+        {
+            foreach (var o in Naval.Ships.Values)
+                if (o != s && NavalRules.IsEnemy(s.Faction, o.Faction) && Alongside(s, o)) return o;
+            return null;
+        }
+
+        // Ordre 22 + navire ennemi bord à bord : les canonniers sautent à bord et se battent. Ennemi sur notre pont : canonniers et
+        // réparateurs à moins de DefendRadius le chargent. Plus d ennemi depuis CalmDelay s (ou navires séparés) : retour au poste.
+        private static void TickMelee(Ship s, float now)
+        {
+            var target = s.BoardingUntil > now ? EnemyAlongside(s) : null;
+            var foes = new List<Vector3>();
+            foreach (var p in Players.All)
+                if (p.Alive && NavalRules.IsEnemy(s.Faction, p.Faction) && p.TryGetPosition(out var fp) && Naval.ShipOfPlayer(p) == s) foes.Add(fp);
+            foreach (var b in s.Crew.Bots)
+            {
+                if (!b.Alive || b.PlayerId < 0 || b.NavalRole == NavalRole.Musician || !b.TryGetPosition(out var pos)) continue;
+                if (b.Movement is NavalMeleeTask m)
+                {
+                    var away = m.Deck != s;
+                    var lost = away && (!Alongside(s, m.Deck) || Line.Flat(pos - m.Deck.Body.transform.position).magnitude > 30f);
+                    if (!lost && (m.CalmSince < 0f || now - m.CalmSince < CalmDelay)) continue;
+                    if (away && !lost) s.BoardingUntil = -1f; // pont ennemi nettoyé : abordage terminé
+                    Resume(s, b, away, now);
+                    continue;
+                }
+                if (target != null && b.NavalRole == NavalRole.Gunner)
+                {
+                    var t = target.Body.transform.position;
+                    var toUs = Line.Flat(s.Body.transform.position - t);
+                    var land = t + (toUs.sqrMagnitude > 0.01f ? toUs.normalized * 3f : Vector3.zero) + Vector3.up * 2f;
+                    b.SetMovement(new NavalMeleeTask(target, 40f), now);
+                    ServerConsole.TeleportToPosition(b.PlayerId, land);
+                    continue;
+                }
+                foreach (var f in foes)
+                    if (Line.Flat(f - pos).magnitude <= DefendRadius) { b.SetMovement(new NavalMeleeTask(s, DefendRadius + 5f), now); break; }
+            }
+        }
+
+        // Retour au rôle : canonnier sur son canon (TickGunners en donne un s il n en a plus), réparateur repris par TickRepairers.
+        private static void Resume(Ship s, Bot b, bool teleportHome, float now)
+        {
+            if (teleportHome && TryPost(s, b, out var post)) ServerConsole.TeleportToPosition(b.PlayerId, post);
+            foreach (var c in s.Cannons)
+                if (c.Gunner == b) { b.SetMovement(new NavalGunnerTask(s, c), now); return; }
+            b.SetMovement(new StandStillTask(), now);
+        }
+
         // Un réparateur vivant porte toujours une tâche de réparation ; les parties dont le preneur est mort redeviennent libres.
         private static void TickRepairers(Ship s, float now)
         {
             foreach (var j in s.Repairs) if (j.Taker != null && !j.Taker.Alive) j.Taker = null;
             foreach (var b in s.Crew.Bots)
-                if (b.NavalRole == NavalRole.Repairer && b.Alive && b.PlayerId >= 0 && !(b.Movement is NavalRepairTask))
+                if (b.NavalRole == NavalRole.Repairer && b.Alive && b.PlayerId >= 0 && !(b.Movement is NavalRepairTask) && !(b.Movement is NavalMeleeTask))
                     b.SetMovement(new NavalRepairTask(s), now);
         }
 
