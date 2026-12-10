@@ -212,7 +212,8 @@ namespace HoldfastCommander
                 return;
             }
             Ship s;
-            if (!Ships.TryGetValue(shipId, out s) || part == s.Body || part.name.StartsWith("Hull_Schooner")) return;
+            // Coque de frégate « Hull » : mêmes pertes qu OnShipDamaged, réparée deux fois sinon (z113).
+            if (!Ships.TryGetValue(shipId, out s) || part == s.Body || part.name.StartsWith("Hull_Schooner") || part.name == "Hull") return;
             AddLoss(s, partId, part.transform, oldHp - newHp);
         }
 

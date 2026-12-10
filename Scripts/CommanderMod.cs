@@ -465,9 +465,8 @@ namespace HoldfastCommander
             if (!Active) return;
             Guard("OnInteractableObjectInteraction", () =>
             {
-                ArtyProbe.Interaction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
-                    nextActivationStateTransitionIndex);
-                NavalProbe.Interaction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
+                // Sondes : plus en manche navale, des milliers de lignes par manche (z113).
+                if (!CommanderConfig.Naval) ArtyProbe.Interaction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType,
                     nextActivationStateTransitionIndex);
                 Naval.OnInteraction(interactableObjectId, interactableObject);
                 Naval.OnHumanInteraction(playerId, interactableObjectId, interactableObject, (int)interactionActivationType);
@@ -521,7 +520,6 @@ namespace HoldfastCommander
             CmdLog.Info("Navire " + shipId + " apparu : " + shipType + " " + shipfaction + ".");
             Guard("OnShipSpawned", () =>
             {
-                NavalProbe.DumpShip(shipId, shipObject);
                 Naval.OnShipSpawned(shipId, shipObject, (int)shipfaction, (int)shipType);
             });
         }
