@@ -358,7 +358,7 @@ namespace HoldfastCommander
         {
             if (Cap - PlayerBots() <= 0) return false;
             var cls = role == NavalRole.Musician ? GameIds.PlayerClass.Musician : GameIds.PlayerClass.NavalSailor;
-            var bot = new Bot(line, BotRole.Line, cls, -1) { NavalRole = role };
+            var bot = new Bot(line, role == NavalRole.Musician ? BotRole.Drummer : BotRole.Line, cls, -1) { NavalRole = role }; // Drummer : sans ce rôle, ni instrument ni musique (z115)
             line.Add(bot);
             Enqueue(bot);
             return true;
