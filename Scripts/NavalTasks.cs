@@ -274,7 +274,8 @@ namespace HoldfastCommander
             if (_job == null) { GoHome(bot, pos); return false; }
 
             var work = Naval.RepairWorkPosition(_ship, _job, pos, out var yaw);
-            if (Line.Flat(work - pos).magnitude > InRange)
+            // Hauteur comprise : sur le mauvais pont le bot se croyait arrivé et frappait à travers le plancher (z113).
+            if (Line.Flat(work - pos).magnitude > InRange || Mathf.Abs(work.y - pos.y) > 1f)
             {
                 EndStrike(bot); // jamais de frappe de loin
                 if (_walkSince < 0f) _walkSince = now;
@@ -329,6 +330,81 @@ namespace HoldfastCommander
         {
             if (!_hasPost) _hasPost = NavalCrew.TryPost(_ship, bot, out _post);
             if (_hasPost && Line.Flat(_post - pos).magnitude > 0.5f) bot.Steer(_post, 0f, false, 0.5f, true);
+        }
+    }
+    /// <summary>
+    /// Mêlée à bord (z113) : sabre au clair, charge l ennemi vivant le plus proche qui se trouve sur le navire Deck (le sien en
+    /// défense, le navire ennemi à l abordage), à moins de Radius m. CalmSince : sans ennemi depuis cet instant (NavalCrew rend le poste).
+    /// </summary>
+    public class NavalMeleeTask : BotTask
+    {
+        public override string Name => "mêlée navale";
+
+        public readonly Ship Deck;
+        public float CalmSince = -1f;
+        private readonly float _radius;
+        private const float StrikeDistance = 2.2f;
+        private int _targetId = -1;
+        private float _nextRetarget;
+        private bool _striking, _drawn;
+
+        public NavalMeleeTask(Ship deck, float radius) { Deck = deck; _radius = radius; }
+
+        public override bool Tick(Bot bot, float now)
+        {
+            if (!bot.TryGetPosition(out var pos)) return false;
+            if (!_drawn) { _drawn = true; BotCommands.DrawSabre(bot.PlayerId, null); }
+            if (now >= _nextRetarget)
+            {
+                _nextRetarget = now + 0.5f;
+                _targetId = NearestFoe(bot.Line.Faction, pos);
+            }
+            var enemy = _targetId >= 0 ? Players.Get(_targetId) : null;
+            if (enemy != null && enemy.Alive && enemy.TryGetPosition(out var enemyPos))
+            {
+                CalmSince = -1f;
+                var delta = Line.Flat(enemyPos - pos);
+                var yaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
+                if (delta.magnitude > (_striking ? ChargeTask.StrikeKeep : StrikeDistance))
+                {
+                    SetStriking(bot, false);
+                    bot.Steer(enemyPos, yaw, true, StrikeDistance);
+                    return false;
+                }
+                MeleeAim.Close(bot, pos, enemyPos, yaw, _targetId);
+                SetStriking(bot, true);
+                return false;
+            }
+            SetStriking(bot, false);
+            bot.Stop();
+            if (CalmSince < 0f) CalmSince = now;
+            return false;
+        }
+
+        // Ennemi vivant le plus proche, sur Deck seulement (pas celui du navire voisin).
+        private int NearestFoe(int faction, Vector3 from)
+        {
+            var best = -1;
+            var bestSq = _radius * _radius;
+            foreach (var p in Players.All)
+            {
+                if (!p.Alive || p.Faction == GameIds.FactionCountry.None || p.Faction == faction || !p.TryGetPosition(out var pp)) continue;
+                var sq = Line.Flat(pp - from).sqrMagnitude;
+                if (sq >= bestSq || Naval.ShipOfPlayer(p) != Deck) continue;
+                bestSq = sq;
+                best = p.Id;
+            }
+            return best;
+        }
+
+        public override void Stop(Bot bot) { SetStriking(bot, false); }
+
+        private void SetStriking(Bot bot, bool strike)
+        {
+            if (_striking == strike) return;
+            _striking = strike;
+            BotCommands.MeleeLoop(bot.PlayerId, strike);
+            bot.MeleeExitAt = strike ? -1f : Clock.Now + 0.05f;
         }
     }
 }

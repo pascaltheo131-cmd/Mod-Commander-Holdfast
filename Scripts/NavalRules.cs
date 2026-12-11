@@ -94,10 +94,10 @@ namespace HoldfastCommander
             return order == 19 || order == 20 || order == 21 || order == 22 || order == 23 || order == 25 || order == 29 || order == 30;
         }
 
-        // Un canon tire s'il est prêt, sans humain, avec un ennemi dans l'arc, et soit à volonté soit en bordée demandée.
-        public static bool WantsFire(FireMode mode, bool volleyShot, bool ready, bool human, bool enemyInArc)
+        // Un canon tire s'il est prêt, sans humain, avec un ennemi dans l'arc, et désigné : tous ensemble en bordée, par petits groupes à volonté (z114).
+        public static bool WantsFire(FireMode mode, bool chosen, bool ready, bool human, bool enemyInArc)
         {
-            return ready && !human && enemyInArc && (mode == FireMode.AtWill || (mode == FireMode.Volley && volleyShot));
+            return ready && !human && enemyInArc && chosen && mode != FireMode.Hold;
         }
 
         // Changement de bord : un canonnier assis sur un canon interdit passe sur un canon permis et libre.

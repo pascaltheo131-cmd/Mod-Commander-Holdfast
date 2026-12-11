@@ -11,7 +11,7 @@ namespace HoldfastCommander
         public int HumanId = -1;
         public Bot Gunner;
         public bool Ready;              // chargé et refoulé (tâche du canonnier)
-        public bool Fire;               // tir de bordée demandé par le capitaine (un seul tir)
+        public bool Fire;               // désigné pour un seul tir : bordée du capitaine, ou groupe du feu à volonté
         public float Height;            // m au-dessus de la batterie la plus basse du navire (pont supérieur de la frégate), z99
         // Dernière transition confirmée par le jeu pour un bot (OnInteractableObjectInteraction, hors « quitter »), z85.
         public int BotTr = -1;
@@ -43,6 +43,7 @@ namespace HoldfastCommander
         // Équipage (NavalCrew) : dernier capitaine humain vu à bord, manque constaté depuis, repérage des canons.
         public int CaptainId = -1;
         public FireMode FireMode;
+        public float NextAtWillAt;      // prochain groupe de canons du feu à volonté (z114)
         public float ShortSince = -1f;
         public float BindStart = -1f;
         public float NextBindAt;
@@ -54,6 +55,7 @@ namespace HoldfastCommander
         public Transform Wheel;
         public int SideLogged;
         public int Side; // bord choisi par le capitaine (Naval.ActiveSide)
+        public float BoardingUntil = -1f; // ordre d abordage du capitaine (22) valable jusqu à cet instant (z113)
         public readonly List<RepairJob> Repairs = new List<RepairJob>();
     }
 
@@ -212,7 +214,8 @@ namespace HoldfastCommander
                 return;
             }
             Ship s;
-            if (!Ships.TryGetValue(shipId, out s) || part == s.Body || part.name.StartsWith("Hull_Schooner")) return;
+            // Coque de frégate « Hull » : mêmes pertes qu OnShipDamaged, réparée deux fois sinon (z113).
+            if (!Ships.TryGetValue(shipId, out s) || part == s.Body || part.name.StartsWith("Hull_Schooner") || part.name == "Hull") return;
             AddLoss(s, partId, part.transform, oldHp - newHp);
         }
 
@@ -268,7 +271,8 @@ namespace HoldfastCommander
             var contact = RepairTarget(s, j, from);
             var stand = NavalRules.RepairStand(contact, centre, from.y, RepairGap, out yaw);
             // Sol sous le poste au niveau de la pièce : le réparateur logé en cale montait frapper le pont par en dessous (z90).
-            if (Ground.TryFind(stand, contact.y - 1f, out var floor)) stand.y = floor.y;
+            // Plancher sous le point visé, pas le plus haut : en batterie basse le pont supérieur passait, bot 1,6 m au-dessus du canon (z113).
+            if (Ground.TryFind(stand, contact.y - 1f, out var floor, contact.y + 0.1f)) stand.y = floor.y;
             return stand;
         }
 
