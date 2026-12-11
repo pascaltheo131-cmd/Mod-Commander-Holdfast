@@ -239,10 +239,9 @@ namespace HoldfastCommander
                 CmdLog.Info("[NAV] Navire " + s.Id + " : ordre d abordage (" + BoardingWindow + " s).");
                 return;
             }
-            if (order == 29) s.FireMode = FireMode.AtWill;
-            else if (order == 30)
+            if (order == 29 || order == 30)
             {
-                s.FireMode = FireMode.Hold;
+                s.FireMode = order == 29 ? FireMode.AtWill : FireMode.Hold;
                 foreach (var c in s.Cannons) c.Fire = false;
             }
             else if (order == 20)
@@ -284,7 +283,22 @@ namespace HoldfastCommander
                 }
             }
             if (s.FireMode == FireMode.Volley && !volley) s.FireMode = FireMode.Hold;
+            if (s.FireMode == FireMode.AtWill && now >= s.NextAtWillAt) PickAtWill(s, now);
             if (side != 0) MoveToSide(s, side, now);
+        }
+
+        // Feu à volonté : toutes les 0,5 s, quelques canons prêts tirés au hasard (1 à 1 + un quart des prêts), jamais tout le bord d'un coup (z114).
+        private static void PickAtWill(Ship s, float now)
+        {
+            s.NextAtWillAt = now + 0.5f;
+            var ready = s.Cannons.FindAll(c => c.Ready && !c.Fire && c.HumanId < 0 && EnemyInArc(s, c));
+            if (ready.Count == 0) return;
+            for (var n = Random.Range(1, 2 + ready.Count / 4); n > 0; n--)
+            {
+                var i = Random.Range(0, ready.Count);
+                ready[i].Fire = true;
+                ready.RemoveAt(i);
+            }
         }
 
         private static bool Allowed(Ship s, NavalCannon c, int side) =>

@@ -11,7 +11,7 @@ namespace HoldfastCommander
         public int HumanId = -1;
         public Bot Gunner;
         public bool Ready;              // chargé et refoulé (tâche du canonnier)
-        public bool Fire;               // tir de bordée demandé par le capitaine (un seul tir)
+        public bool Fire;               // désigné pour un seul tir : bordée du capitaine, ou groupe du feu à volonté
         public float Height;            // m au-dessus de la batterie la plus basse du navire (pont supérieur de la frégate), z99
         // Dernière transition confirmée par le jeu pour un bot (OnInteractableObjectInteraction, hors « quitter »), z85.
         public int BotTr = -1;
@@ -43,6 +43,7 @@ namespace HoldfastCommander
         // Équipage (NavalCrew) : dernier capitaine humain vu à bord, manque constaté depuis, repérage des canons.
         public int CaptainId = -1;
         public FireMode FireMode;
+        public float NextAtWillAt;      // prochain groupe de canons du feu à volonté (z114)
         public float ShortSince = -1f;
         public float BindStart = -1f;
         public float NextBindAt;
