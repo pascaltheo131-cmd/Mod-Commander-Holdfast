@@ -67,7 +67,6 @@ namespace HoldfastCommander
                 Automod.Tick(Clock.Now);
                 LastStand.Tick(Clock.Now);
                 Carnet.Tick(Clock.Now);
-                Gestures.Tick(Clock.Now);
             }
             catch (Exception e)
             {

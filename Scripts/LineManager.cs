@@ -1098,7 +1098,6 @@ namespace HoldfastCommander
             line.Remove(bot);
             line.Losses++;
             if (line.Mode != LineMode.Dispersing) Morale.OnLoss(line, sizeBefore, now);
-            if (bot.TryGetPosition(out var fell)) Gestures.OnUnderFire(line, fell, true, now);
             if (line.Sergeant == bot) PickSergeant(line);
             // Avec allowAutoRespawn false, le bot reste mort et connecté jusqu'au changement de manche.
             Retire(bot, now + DeadBotRemoveDelay);
@@ -1178,7 +1177,6 @@ namespace HoldfastCommander
             // Pas pendant une charge de sa propre ligne : elle est déjà en mêlée sur son ordre.
             if (bot.Line.Mode != LineMode.Charge && !bot.Line.IsNaval && bot.TryGetPosition(out var pos) && NearestEnemy(bot.Line.Faction, pos, MeleeContact) >= 0)
                 bot.Line.DefendMelee(pos, now);
-            else if (bot.TryGetPosition(out var hitAt)) Gestures.OnUnderFire(bot.Line, hitAt, false, now);
         }
 
         // ---- Fin de ligne et nettoyage -------------------------------------------------------

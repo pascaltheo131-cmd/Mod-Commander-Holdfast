@@ -339,7 +339,6 @@ mod_variable CMD:disperseseconds:8
 mod_variable CMD:tuerdisperses:false
 mod_variable CMD:pauselevee:30
 mod_variable CMD:carnet:true
-mod_variable CMD:gestes:true
 # Levée
 mod_variable CMD:classes:ArmyLineInfantry,Guard,Grenadier,LightInfantry,Rifleman
 mod_variable CMD:classe:ArmyLineInfantry
@@ -557,24 +556,6 @@ Vérification du format : `dotnet run --project tests/carnet`.
 
 ```
 mod_variable CMD:carnet:false
-```
-
-## Gestes des bots (z117)
-| Clé | Défaut | Effet |
-| --- | --- | --- |
-| `gestes` (`bot_gestures`) | `true` | Gestes du jeu sur les soldats de ligne, visibles par tous les joueurs (console comprise), sans mod client. |
-
-- **Au repos** (en ligne ou derrière l'officier, arrêtés, chargés, aucun ennemi à moins de 100 m, pas touchés depuis 20 s) : salut au
-  mousquet, scruter l'horizon, montrer du doigt, saluer de la main. Environ un geste par homme et par minute, 3 à la fois par ligne.
-- **Sous le feu** : un homme touché ou tué fait baisser ses voisins à moins de 4 m, 1 à 2 s (4 au plus, toutes les 3 s). Moral bas et mort :
-  parfois à genoux en prière, ou recroquevillé.
-- **Ligne ennemie en déroute** à moins de 100 m : la moitié des hommes acclame.
-- Tout ordre, tir, recharge ou déplacement coupe le geste. Pas pour la cavalerie, les servants, les équipages, ni en carré ou en charge.
-- Le jeu cache le mousquet pendant ces gestes, sauf le salut et l'acclamation. Boire le thé et siffler demandent un objet en main, et Panic
-  et les danses ne s'affichent que si le serveur active `AllowPreviewAnimations` : ils ne sont pas utilisés.
-
-```
-mod_variable CMD:gestes:false
 ```
 
 ## Mode naval

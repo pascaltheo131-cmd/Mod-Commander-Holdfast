@@ -136,8 +136,6 @@ namespace HoldfastCommander
         public float Morale = 100f;
         public float LastHitAt = -1000f;
         public float LastRallyAt = -1000f;
-        /// <summary>Prochain sursaut permis sous le feu (Gestures).</summary>
-        public float NextDuckAt;
         public float LastWaverAt = -1000f;
         public bool Wavering;
 
@@ -1668,7 +1666,6 @@ namespace HoldfastCommander
         {
             RoundEvents.OnLineRouted(Faction);
             Mode = LineMode.Dispersing;
-            Gestures.OnLineBroken(this);
             FireAtWill = false;
             DisperseEndsAt = now + CommanderConfig.DisperseSeconds;
             int[] phrases = { GameIds.CharacterVoicePhrase.Retreat, GameIds.CharacterVoicePhrase.Help,
