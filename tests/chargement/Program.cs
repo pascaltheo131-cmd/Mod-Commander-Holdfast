@@ -42,7 +42,8 @@ foreach (var gun in new[] { four, nine, HoldfastCommander.NavalRules.Gun("Cannon
     for (var d = 60f; d < gun.Reach(gun.MaxUp, 3f); d += 20f) Near(gun.Reach(gun.UpFor(d, 3f), 3f), d, 2f, "visée à " + d + " m");
 Near(four.UpFor(900f, 3f), four.MaxUp, 0.1f, "cible hors de portée : hausse maximale");
 if (HoldfastCommander.NavalRules.Gun("Cannon_Inconnu") != null) throw new Exception("ÉCHEC : canon inconnu reconnu");
-Console.WriteLine("Portée des canons de navire : OK");
+foreach (var (d, deg) in new[] { (99f, 2f), (100f, 2.5f), (250f, 3f), (500f, 4.5f) }) Near(HoldfastCommander.NavalRules.Spread(d, 2f), deg, 0.01f, "dispersion à " + d + " m");
+Console.WriteLine("Portée et dispersion des canons de navire : OK");
 
 public class SlapConsole : DispatchProxy
 {

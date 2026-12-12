@@ -89,14 +89,17 @@ namespace HoldfastCommander
         {
             if (!NavalCrew.TryTarget(_ship, _cannon, out var target)) return false;
             var muzzle = _cannon.Body.position;
-            // Dispersion : point d'impact tiré dans un disque autour de la cible (rayon = distance × tan(naval_dispersion)). Avant z112 l'erreur
+            // Dispersion : point d'impact tiré dans un disque autour de la cible (rayon = distance × tan(NavalRules.Spread)). Avant z112 l'erreur
             // de hausse étirait les impacts en ligne (1° de hausse ≈ 50 m de portée, 1° de direction ≈ 5 m de côté).
-            var r = new Vector3(target.x - muzzle.x, 0f, target.z - muzzle.z).magnitude * Mathf.Tan(CommanderConfig.NavalSpread * Mathf.Deg2Rad);
+            var gun = _cannon.Gun;
+            var aim = new Vector3(target.x - muzzle.x, 0f, target.z - muzzle.z);
+            var r = aim.magnitude * Mathf.Tan(NavalRules.Spread(aim.magnitude, CommanderConfig.NavalSpread) * Mathf.Deg2Rad);
+            // Cible hors de portée : tir quand même, dispersé autour du point le plus loin que la pièce atteint (z124).
+            if (gun != null) target = muzzle + Vector3.ClampMagnitude(aim, gun.Reach(gun.MaxUp, _cannon.AboveTarget));
             target += new Vector3(_miss.x, 0f, _miss.y) * r;
             var flat = new Vector3(target.x - muzzle.x, 0f, target.z - muzzle.z);
             var dist = flat.magnitude;
             if (dist < 1f) return false;
-            var gun = _cannon.Gun;
             var e = (gun != null ? gun.UpFor(dist, _cannon.AboveTarget)
                 : NavalRules.Elevation(dist, CommanderConfig.NavalElevation, MaxElevation) + NavalRules.HeightCorrection(_cannon.Height, dist)) * Mathf.Deg2Rad;
             var world = flat / dist * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e);

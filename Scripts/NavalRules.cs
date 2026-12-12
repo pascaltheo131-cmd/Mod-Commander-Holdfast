@@ -100,6 +100,12 @@ namespace HoldfastCommander
             return null;
         }
 
+        // Dispersion (°) : spreadDeg, plus un quart de spreadDeg par palier de 100 m atteint (z124).
+        public static float Spread(float distance, float spreadDeg)
+        {
+            return spreadDeg * (1f + 0.25f * Mathf.Floor(distance / 100f));
+        }
+
         // Pièce inconnue de Gun : hausse linéaire, degPer100 degrés par 100 m, entre 0 et maxDeg.
         public static float Elevation(float distance, float degPer100, float maxDeg)
         {
