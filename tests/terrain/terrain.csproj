@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Règles pures des cratères et des uniformes. GameDlls : dossier des DLL du jeu (Holdfast NaW_Data/Managed). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <GameDlls Condition="'$(GameDlls)' == ''">../../../commander-immersion/check/dll</GameDlls>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Scripts/ImpactRules.cs;../../Scripts/Grime.cs" />
+    <Reference Include="$(GameDlls)/UnityEngine.CoreModule.dll;$(GameDlls)/UnityEngine.SharedInternalsModule.dll" />
+  </ItemGroup>
+</Project>

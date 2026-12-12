@@ -5,6 +5,8 @@ avec les corrections de la relecture). Elle sert aussi de base à la section Com
 
 ## Syntaxe
 
+Réglages du visuel chez les joueurs PC (`CMDIMM:…`) : [IMMERSION.md](IMMERSION.md).
+
 Une ligne par réglage dans le serverconfig, après `load_mod_server_only <ID>` :
 
 ```
@@ -336,7 +338,7 @@ mod_variable CMD:dedupwindow:1
 mod_variable CMD:disperseseconds:8
 mod_variable CMD:tuerdisperses:false
 mod_variable CMD:pauselevee:30
-mod_variable CMD:carnet:false
+mod_variable CMD:carnet:true
 mod_variable CMD:gestes:true
 # Levée
 mod_variable CMD:classes:ArmyLineInfantry,Guard,Grenadier,LightInfantry,Rifleman
@@ -537,7 +539,7 @@ mod_variable CMD:drapeau_limite:40
 ## Carnet de l'officier (z116)
 | Clé | Défaut | Effet |
 | --- | --- | --- |
-| `carnet` (`officer_notebook`) | `false` | Envoie à chaque officier humain l'état de sa ligne (effectif, pertes, armes, mode, moral), affiché par le mod client **Commander Immersion**. Sans ce mod chez le joueur, rien ne se voit. Pas pour les servants de pièce ni les équipages. |
+| `carnet` (`officer_notebook`) | `true` (z118) | Envoie à chaque officier humain l'état de sa ligne (effectif, pertes, armes, mode, moral), affiché par la partie immersion du mod ([IMMERSION.md](IMMERSION.md)). Sans le mod chez le joueur, rien ne se voit. Pas pour les servants de pièce ni les équipages. |
 
 Envoi par `serverAdmin quietPrivateMessage` : seulement quand l'état change, au plus une fois par seconde et par officier, avec un
 rappel toutes les 5 s. Cette commande n'écrit rien dans `logs_adminactions`, ni au chat, ni au webhook Discord.
@@ -551,10 +553,10 @@ l'officier n'a plus de ligne.
 - `moral` : 0 à 100 par pas de 5, -1 si `moral` est désactivé.
 - Des champs peuvent être ajoutés à la fin sans changer la version ; le client les ignore.
 
-Vérification du format : `dotnet run --project tests/carnet -p:ClientScripts=<dossier Scripts de commander-immersion>`.
+Vérification du format : `dotnet run --project tests/carnet`.
 
 ```
-mod_variable CMD:carnet:true
+mod_variable CMD:carnet:false
 ```
 
 ## Gestes des bots (z117)

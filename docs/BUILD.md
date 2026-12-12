@@ -35,7 +35,13 @@ mods_installed_server_only <ID> #Commander
 load_mod_server_only <ID> #Commander
 mod_variable CMD:actif:true
 ```
-**Jamais `load_mod`** : ce serait un mod client, que les joueurs console ne peuvent pas avoir.
+Avec l'immersion chez les joueurs PC (z118), l'ID passe dans `mods_installed` (**à la place** de `mods_installed_server_only`, pas en plus) et
+chaque rotation reçoit une ligne de plus. Détails : [IMMERSION.md](IMMERSION.md).
+```
+mods_installed <ID> #Commander
+load_mod_server_only <ID> #Commander
+load_mod_client_only <ID> #Commander immersion
+```
 
 Commencer par une **instance de test sans joueurs**, puis vérifier dans `server/logs_output/outputlog_<instance>.txt` :
 - les lignes `[CMD]` de démarrage ;

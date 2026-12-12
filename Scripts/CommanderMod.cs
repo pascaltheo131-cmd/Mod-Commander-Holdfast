@@ -6,8 +6,8 @@ using UnityEngine;
 namespace HoldfastCommander
 {
     /// <summary>
-    /// Mod serveur « Commander » : un officier lève une ligne de bots et la commande (menu d'ordres, phrases vocales, chat).
-    /// Côté serveur seulement, scripts sans scène ni asset ; aucun envoi réseau, aucune statistique.
+    /// Partie serveur de « Commander » : un officier lève une ligne de bots et la commande (menu d'ordres, phrases vocales, chat).
+    /// Le visuel chez le joueur est à part (ImmersionMod). Scripts sans scène ni asset ; aucun envoi réseau, aucune statistique.
     /// Le jeu crée une instance de cette classe par interface implémentée : tout l'état est statique.
     /// IHoldfastSharedMethods3 sert à OnPlayerConnected, qui donne l'id d'un bot pendant sa création.
     /// Les enums reçues sont converties en entiers dès l'événement (voir GameIds).
@@ -16,7 +16,7 @@ namespace HoldfastCommander
     {
         private const string ModVersion = "0.5.0";
         /// <summary>Date de construction, mise à jour à chaque passe (permet de voir si le Workshop est à jour).</summary>
-        private const string BuildDate = "2026-12-12z117";
+        public const string BuildDate = "2026-12-12z118";
 
         private static bool _isServer;
         private static bool _started;
@@ -63,7 +63,7 @@ namespace HoldfastCommander
             if (CommanderConfig.IsEnabled) BotCommands.Setup();
         }
 
-        // Le mod est prévu pour load_mod_server_only ; chargé par un client, il ne fait rien (_isServer reste faux).
+        // Chez un joueur (load_mod_client_only), cette classe ne fait rien (_isServer reste faux) : voir ImmersionMod.
         public void OnIsClient(bool client, ulong steamId) { }
 
         // ---- Manches -----------------------------------------------------------------------

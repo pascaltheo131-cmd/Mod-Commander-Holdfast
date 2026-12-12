@@ -152,8 +152,8 @@ namespace HoldfastCommander
 
         // ---- Lot A, n° 4 : moral -------------------------------------------------------------
         public static bool MoraleEnabled = false;
-        /// <summary>Carnet de l'officier (CMD:carnet) : données muettes pour le mod client Commander Immersion.</summary>
-        public static bool CarnetEnabled = false;
+        /// <summary>Carnet de l'officier (CMD:carnet) : données muettes, affichées par la partie immersion du mod (CarnetFeature).</summary>
+        public static bool CarnetEnabled = true;
         /// <summary>Gestes des bots au repos, sous le feu et à la déroute d'une ligne ennemie (CMD:gestes).</summary>
         public static bool GesturesEnabled = true;
         /// <summary>Sous ce seuil, tir moins précis (délai aléatoire, inclinaison bruitée).</summary>

@@ -3,7 +3,7 @@ using System.Globalization;
 namespace HoldfastCommander
 {
     /// <summary>
-    /// Texte envoyé au mod client Commander Immersion pour le carnet de l'officier (format : docs/CONFIG.md, « Carnet »).
+    /// Texte envoyé à la partie immersion (chez le joueur) pour le carnet de l'officier (format : docs/CONFIG.md, « Carnet »).
     /// Sans Unity, pour être vérifié par tests/carnet. Tout changement incompatible change le numéro de version.
     /// </summary>
     public static class CarnetFormat

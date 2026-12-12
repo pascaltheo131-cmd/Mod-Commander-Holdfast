@@ -3,10 +3,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
-    <ClientScripts Condition="'$(ClientScripts)' == ''">../../../commander-immersion/Scripts</ClientScripts>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Scripts/CarnetFormat.cs" />
-    <Compile Include="$(ClientScripts)/Carnet/CarnetData.cs" />
+    <Compile Include="../../Scripts/CarnetData.cs" />
   </ItemGroup>
 </Project>

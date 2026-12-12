@@ -4,7 +4,8 @@ Mod serveur Holdfast inspiré de Commander Battles. Commencer par lire `README.m
 
 ## Règles
 - **Projet séparé de Holdfast Points** : ne jamais modifier `../holdfast-points`. On peut le lire comme exemple (structure, `GameChat.cs`).
-- **Côté serveur seulement**, scripts sans scène ni asset : sinon le serveur devient incompatible console.
+- **Scripts sans scène ni asset** : sinon le serveur devient incompatible console. Le jeu se joue côté serveur (`CommanderMod`) ; la partie
+  immersion (`ImmersionMod`, espace `CommanderImmersion`) est un visuel facultatif chez le joueur PC : rien d'utile au jeu ne doit en dépendre.
 - **Aucun envoi réseau, aucune télémétrie, aucune statistique.**
 - Ne pas copier de code de Commander Battles : on s'en inspire seulement.
 - Enums du jeu en entiers (les noms côté mod sont en retard, voir `docs/API.md` §2).

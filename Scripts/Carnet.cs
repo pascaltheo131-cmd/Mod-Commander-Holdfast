@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HoldfastCommander
 {
     /// <summary>
-    /// Carnet de l'officier (CMD:carnet) : état de sa ligne envoyé à chaque officier humain, pour l'affichage du mod client.
+    /// Carnet de l'officier (CMD:carnet) : état de sa ligne envoyé à chaque officier humain, affiché chez lui par CarnetFeature.
     /// Message muet du jeu : rien à l'écran ni au chat, rien dans logs_adminactions ni au webhook Discord.
     /// </summary>
     public static class Carnet
@@ -25,7 +25,7 @@ namespace HoldfastCommander
         private static readonly List<int> Gone = new List<int>();
         private static float _next;
 
-        /// <summary>Nouvelle manche : l'horloge repart de zéro et le mod client est rechargé.</summary>
+        /// <summary>Nouvelle manche : l'horloge repart de zéro et le mod est rechargé chez les joueurs.</summary>
         public static void Reset()
         {
             Last.Clear();
