@@ -1098,6 +1098,7 @@ namespace HoldfastCommander
             line.Remove(bot);
             line.Losses++;
             if (line.Mode != LineMode.Dispersing) Morale.OnLoss(line, sizeBefore, now);
+            if (bot.TryGetPosition(out var fell)) Gestures.OnUnderFire(line, fell, true, now);
             if (line.Sergeant == bot) PickSergeant(line);
             // Avec allowAutoRespawn false, le bot reste mort et connecté jusqu'au changement de manche.
             Retire(bot, now + DeadBotRemoveDelay);
@@ -1177,6 +1178,7 @@ namespace HoldfastCommander
             // Pas pendant une charge de sa propre ligne : elle est déjà en mêlée sur son ordre.
             if (bot.Line.Mode != LineMode.Charge && !bot.Line.IsNaval && bot.TryGetPosition(out var pos) && NearestEnemy(bot.Line.Faction, pos, MeleeContact) >= 0)
                 bot.Line.DefendMelee(pos, now);
+            else if (bot.TryGetPosition(out var hitAt)) Gestures.OnUnderFire(bot.Line, hitAt, false, now);
         }
 
         // ---- Fin de ligne et nettoyage -------------------------------------------------------
@@ -2059,7 +2061,7 @@ namespace HoldfastCommander
         private const int CelebratePerFrame = 4;
         private static readonly HashSet<int> SpawnedFactions = new HashSet<int>();
         private static readonly List<Line> CelebrationLines = new List<Line>();
-        private static readonly int[] CelebrationGestures = { 75, 36, 35, 85, 55, 60, 59, 54 }; // Cheer, HipHop, GanGam, Jig, Silly, Swing, Funny, Wave
+        private static readonly int[] CelebrationGestures = { 75, 75, 85, 54 }; // Cheer, Jig, Wave (les danses ne s'affichent pas chez les joueurs sans AllowPreviewAnimations)
         private static readonly int[] CelebrationShouts = { GameIds.CharacterVoicePhrase.Cheer, GameIds.CharacterVoicePhrase.HurrahCheer,
             GameIds.CharacterVoicePhrase.PatrioticCheer, GameIds.CharacterVoicePhrase.Warcry };
 
@@ -2151,8 +2153,7 @@ namespace HoldfastCommander
         public static void EndCelebrationForNewRound()
         {
             if (_winner < 0 && CelebrationLines.Count == 0) return;
-            foreach (var b in BotsByPlayer.Values)
-                if (b.PlayerId >= 0) BotCommands.Action(b.PlayerId, GameIds.PlayerActions.StopGestureAnimation);
+            foreach (var b in BotsByPlayer.Values) Gestures.Stop(b);
             foreach (var line in AllActiveLines()) line.Celebrating = false;
             CelebrationLines.Clear();
             _winner = -1;
@@ -2171,7 +2172,7 @@ namespace HoldfastCommander
                 BotScratch.AddRange(line.Bots);
                 foreach (var b in BotScratch)
                     if (b.Alive && b.PlayerId >= 0 && b.Role != BotRole.Officer && b.HealTarget < 0)
-                        BotCommands.Action(b.PlayerId, GameIds.PlayerActions.StopGestureAnimation);
+                        Gestures.Stop(b);
                 if (!line.Ended && line.Mode != LineMode.Dispersing) line.ResumeAll(now);
             }
             CmdLog.Info("Fin de la fête : des ennemis sont revenus, les lignes reprennent leurs ordres.");
@@ -2227,8 +2228,15 @@ namespace HoldfastCommander
             for (var k = 0; k < BotScratch.Count && k < CelebratePerFrame; k++)
             {
                 var b = BotScratch[(_celebrateCursor + k) % BotScratch.Count];
-                b.NextCelebrate = now + Random.Range(4f, 8f);
-                BotCommands.Action(b.PlayerId, CelebrationGestures[Random.Range(0, CelebrationGestures.Length)]);
+                // Un geste, puis une pause : relancé sans pause, le même geste ne recommencerait pas chez les joueurs.
+                if (b.Gesture != 0)
+                {
+                    Gestures.Stop(b);
+                    b.NextCelebrate = now + Random.Range(0.5f, 2f);
+                    continue;
+                }
+                b.NextCelebrate = now + Random.Range(3f, 5f);
+                Gestures.Play(b, CelebrationGestures[Random.Range(0, CelebrationGestures.Length)]);
                 if (Random.value < 0.35f) BotCommands.Shout(b.PlayerId, CelebrationShouts[Random.Range(0, CelebrationShouts.Length)]);
             }
             _celebrateCursor += CelebratePerFrame;

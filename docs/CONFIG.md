@@ -62,7 +62,7 @@ Colonnes des tableaux : **clé** (alias), **type**, **défaut**, **bornes** (inc
 | `drummin` | | entier | `12` | 1 à 100 | Taille de ligne à partir de laquelle un tambour est ajouté. Ramené à `auxmin` s'il est plus petit. |
 | `medecinmin` | `médecinmin` | entier | `10` | 0 à 100 | Taille de ligne à partir de laquelle un médecin (classe Surgeon) est levé ; 0 : jamais. Il se tient derrière le centre de la ligne (centre du carré, queue de colonne), ne tire pas, marche jusqu'aux blessés de sa ligne (puis aux vrais joueurs alliés blessés à moins de 15 m), les soigne à l'arrêt (`startHealing`, 4 m au plus selon le jeu) et revient ; jamais pendant une charge, jamais à plus de 20 m de sa place. `!medecin` l'active ou le met au repos. Compté dans le quota. |
 | `medecins` | `médecins` | entier | `1` | 0 ou 1 | Médecin de la ligne (1 au plus). |
-| `celebration` | `célébration` | booléen | `true` | | Fête de victoire : quand un camp n'a plus personne en vie (après y avoir vu au moins une apparition), ou en fin de manche, les bots du camp vainqueur cessent le feu et s'arrêtent, font des gestes de fête (Cheer, danses, Jig, Wave) et des cris au hasard, renouvelés toutes les 4 à 8 s, étalés sur plusieurs images ; le tambour joue. Si l'ennemi réapparaît, la fête s'arrête et les lignes reprennent leurs ordres. Avec `false`, les lignes sont vidées dès la fin de manche (comportement d'avant). |
+| `celebration` | `célébration` | booléen | `true` | | Fête de victoire : quand un camp n'a plus personne en vie (après y avoir vu au moins une apparition), ou en fin de manche, les bots du camp vainqueur cessent le feu et s'arrêtent, font des gestes de fête (Cheer, Jig, Wave) et des cris au hasard, renouvelés toutes les 4 à 7 s, étalés sur plusieurs images ; le tambour joue. Si l'ennemi réapparaît, la fête s'arrête et les lignes reprennent leurs ordres. Avec `false`, les lignes sont vidées dès la fin de manche (comportement d'avant). |
 | `lignedefaut` | | entier | `12` | 0 à 100 | **Levée sans chat** (joueurs console) : un officier d'infanterie **sans ligne** qui donne l'ordre Renfort du menu ou crie Reinforce lève une ligne de ce nombre d'hommes, classe `defaultclass`, uniformes selon `skin`, dans les plafonds. `0` désactive. Avec une ligne, Renfort reste l'ordre de renforts. |
 
 Le nombre demandé par `!ligne` est aussi borné à 100 dans le code (en plus des plafonds).
@@ -337,6 +337,7 @@ mod_variable CMD:disperseseconds:8
 mod_variable CMD:tuerdisperses:false
 mod_variable CMD:pauselevee:30
 mod_variable CMD:carnet:false
+mod_variable CMD:gestes:true
 # Levée
 mod_variable CMD:classes:ArmyLineInfantry,Guard,Grenadier,LightInfantry,Rifleman
 mod_variable CMD:classe:ArmyLineInfantry
@@ -554,6 +555,24 @@ Vérification du format : `dotnet run --project tests/carnet -p:ClientScripts=<d
 
 ```
 mod_variable CMD:carnet:true
+```
+
+## Gestes des bots (z117)
+| Clé | Défaut | Effet |
+| --- | --- | --- |
+| `gestes` (`bot_gestures`) | `true` | Gestes du jeu sur les soldats de ligne, visibles par tous les joueurs (console comprise), sans mod client. |
+
+- **Au repos** (en ligne ou derrière l'officier, arrêtés, chargés, aucun ennemi à moins de 100 m, pas touchés depuis 20 s) : salut au
+  mousquet, scruter l'horizon, montrer du doigt, saluer de la main. Environ un geste par homme et par minute, 3 à la fois par ligne.
+- **Sous le feu** : un homme touché ou tué fait baisser ses voisins à moins de 4 m, 1 à 2 s (4 au plus, toutes les 3 s). Moral bas et mort :
+  parfois à genoux en prière, ou recroquevillé.
+- **Ligne ennemie en déroute** à moins de 100 m : la moitié des hommes acclame.
+- Tout ordre, tir, recharge ou déplacement coupe le geste. Pas pour la cavalerie, les servants, les équipages, ni en carré ou en charge.
+- Le jeu cache le mousquet pendant ces gestes, sauf le salut et l'acclamation. Boire le thé et siffler demandent un objet en main, et Panic
+  et les danses ne s'affichent que si le serveur active `AllowPreviewAnimations` : ils ne sont pas utilisés.
+
+```
+mod_variable CMD:gestes:false
 ```
 
 ## Mode naval

@@ -154,6 +154,8 @@ namespace HoldfastCommander
         public static bool MoraleEnabled = false;
         /// <summary>Carnet de l'officier (CMD:carnet) : données muettes pour le mod client Commander Immersion.</summary>
         public static bool CarnetEnabled = false;
+        /// <summary>Gestes des bots au repos, sous le feu et à la déroute d'une ligne ennemie (CMD:gestes).</summary>
+        public static bool GesturesEnabled = true;
         /// <summary>Sous ce seuil, tir moins précis (délai aléatoire, inclinaison bruitée).</summary>
         public static float MoraleLow = 40f;
         /// <summary>Sous ce seuil, la ligne recule.</summary>
@@ -297,7 +299,7 @@ namespace HoldfastCommander
             { "default_line_size", "lignedefaut" }, { "raise_pause", "pauselevee" }, { "officer_quota", "quotaofficier" },
             { "cavalry_size", "cavalerie_taille" }, { "cavalry_quota", "cavalerie_quota" }, { "cavalry_ratio", "cavalerie_ratio" },
             { "cavalry_charge_start", "cavalerie_charge_debut" }, { "square", "carre" }, { "square_two_ranks", "carredeuxrangs" },
-            { "square_range", "carreportee" }, { "square_cavalry_range", "carreporteecavalerie" }, { "morale", "moral" }, { "officer_notebook", "carnet" },
+            { "square_range", "carreportee" }, { "square_cavalry_range", "carreporteecavalerie" }, { "morale", "moral" }, { "officer_notebook", "carnet" }, { "bot_gestures", "gestes" },
             { "reinforcements", "renforts" }, { "reinforce_count", "renfortsnombre" }, { "reinforce_cooldown", "renfortsdelai" },
             { "reinforce_distance", "renfortsdistance" }, { "medics", "medecins" }, { "medic_min", "medecinmin" },
             { "music", "musique" }, { "kill_dispersed", "tuerdisperses" }, { "succession_seconds", "successiondelai" },
@@ -442,6 +444,7 @@ namespace HoldfastCommander
                 case "arty_boulet_vitesse": ArtyRules.ShotSpeed = ParseFloat(key, value, 30f, 1000f, ArtyRules.ShotSpeed); break;
                 case "arty_journal": ArtyProbe.Enabled = ParseBool(key, value, ArtyProbe.Enabled); break;
                 case "carnet": CarnetEnabled = ParseBool(key, value, CarnetEnabled); break;
+                case "gestes": GesturesEnabled = ParseBool(key, value, GesturesEnabled); break;
                 case "moral": MoraleEnabled = ParseBool(key, value, MoraleEnabled); break;
                 case "moralbas": MoraleLow = ParseFloat(key, value, 0f, 100f, MoraleLow); break;
                 case "moralrecul": MoraleWaver = ParseFloat(key, value, 0f, 100f, MoraleWaver); break;
@@ -635,7 +638,7 @@ namespace HoldfastCommander
                 + "skins={41} (skinlibre={42}) ; carre={43} (2 rangs dès {44}, portée {45} m, cavalerie {46} m) ; "
                 + "charge={47} (seuil {48}, min {49}, pas {50}, toutes les {51} s) ; "
                 + "lignesia={52} ({53} ligne(s){54}, {55} {56}, après {57} s, vagues {58} s, portée {59} m, charge {60} m, bloquée {61} s, "
-                + "modes {67}) ; naval={68} (portée {69} m, arc {70}°, hausse {73}°/100 m, dispersion ±{74}°, {71} réparateurs, remplacement {72} s) ; carnet={75}",
+                + "modes {67}) ; naval={68} (portée {69} m, arc {70}°, hausse {73}°/100 m, dispersion ±{74}°, {71} réparateurs, remplacement {72} s) ; carnet={75} ; gestes={76}",
                 IsEnabled, EffectiveMaxBots <= 0 ? "illimité" : EffectiveMaxBots.ToString(CultureInfo.InvariantCulture), EffectiveMaxPerOfficer, ClassList(), GameIds.ClassName(DefaultClass), Spacing, RankDistance,
                 DoubleRank, Aux, AuxMin, DrumMin, DedupWindow, DisperseSeconds, SpawnInterval, KickDead,
                 Succession, SuccessionMin, SuccessionSeconds, SuccessionRetreat, TakeoverRadius,
@@ -649,7 +652,7 @@ namespace HoldfastCommander
                 GameIds.ClassName(AiClass), AiDelay, AiWaveDelay, AiRange, AiChargeDistance, AiStuckSeconds,
                 KillDispersed, RaisePause, DefaultLineSize, RetreatDistance, MoraleRetreat,
                 AiModes.Count == 0 ? "tous" : string.Join(",", AiModes.OrderBy(m => m)),
-                Naval, NavalRange, NavalArc, NavalRepairers, NavalRespawn, NavalElevation, NavalSpread, CarnetEnabled);
+                Naval, NavalRange, NavalArc, NavalRepairers, NavalRespawn, NavalElevation, NavalSpread, CarnetEnabled, GesturesEnabled);
         }
     }
 }

@@ -106,6 +106,8 @@ namespace HoldfastCommander
         public float NextMusicRequest;
         public float EquipRequestedAt = -1f;
         public int EquipAttempts;
+        /// <summary>Geste en cours (PlayerActions), 0 sinon : voir Gestures.</summary>
+        public int Gesture;
         /// <summary>Rechargement en cours (diagnostic).</summary>
         public bool Reloading;
 

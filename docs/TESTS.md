@@ -87,6 +87,16 @@ Durée mesurée par le mod : `Ligne de <vous> formée en <t> s (<n> hommes).` **
 | E.2 | `!ligne 40`, puis `!ligne 40` | Pas de « Quota atteint » ; créations par lots, kicks au `!renvoyer` sans gel visible | |
 | E.3 | Carte suivante (hors liste) | Quota normal de retour | |
 
+## 8 bis. Gestes des bots (z117)
+
+| N° | Faire | Voir / journal | Rés. |
+|---|---|---|---|
+| G.1 | `!ligne 15`, officier arrêté, pas d'ennemi à 100 m, attendre 1 min | Saluts, horizon, doigt, main ; le mousquet revient après chaque geste ; pas de `Gestes des bots indisponibles` | |
+| G.2 | Pendant un geste : « En joue », puis « Feu », puis marcher | Le geste s'arrête aussitôt, tous visent, tirent et suivent | |
+| G.3 | Tirer sur la ligne | Des voisins se baissent 1 à 2 s puis se relèvent | |
+| G.4 | Faire fuir une ligne ennemie à moins de 100 m | Les lignes d'en face, au repos, acclament | |
+| G.5 | Fin de manche gagnée | Les bots acclament, dansent la gigue, saluent ; arrêt à la manche suivante | |
+
 ## 9. IA
 
 | N° | Faire | Voir / journal | Rés. |
