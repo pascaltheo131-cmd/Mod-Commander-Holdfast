@@ -16,7 +16,7 @@ namespace HoldfastCommander
     {
         private const string ModVersion = "0.5.0";
         /// <summary>Date de construction, mise à jour à chaque passe (permet de voir si le Workshop est à jour).</summary>
-        public const string BuildDate = "2026-12-12z121";
+        public const string BuildDate = "2026-12-12z122";
 
         private static bool _isServer;
         private static bool _started;
@@ -226,6 +226,7 @@ namespace HoldfastCommander
         public void OnPlayerHurt(int playerId, byte oldHp, byte newHp, EntityHealthChangedReason reason)
         {
             if (!Active) return;
+            if (newHp > 0 && playerId == Discipline.Slapping) return; // gifle d'une règle : le médecin ne suit pas le joueur
             var hurt = Players.Get(playerId);
             if (hurt != null) hurt.Hp = newHp;
             if (newHp == 0) Died(playerId);

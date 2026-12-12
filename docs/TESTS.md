@@ -70,6 +70,7 @@ Durée mesurée par le mod : `Ligne de <vous> formée en <t> s (<n> hommes).` **
 | A.3 | `!musique` deux fois, puis `!musique hasard` | Se tait / reprend | |
 | A.4 | Ligne ≥ 10 ; blesser un bot ou vous-même (allié à < 15 m) | Un seul médecin ; va soigner puis revient : `Soins : <médecin> #<id> soigne <nom> #<id> (<pv> PV).`, puis `… a soigné <nom> #<id>.` | |
 | A.5 | `!medecin` | Médecin au repos / actif | |
+| A.5 bis | Officier non admin, sans blessure : épauler loin de sa ligne (`fol`), gifle reçue | Le médecin reste à sa place ; pas de `Soins : … soigne <vous>` | |
 
 ## 7. Fin de manche
 

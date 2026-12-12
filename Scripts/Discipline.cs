@@ -78,12 +78,17 @@ namespace HoldfastCommander
             Offend(killerId, "tir allié mortel sur " + Players.NameOf(victimId));
         }
 
-        /// <summary>Gifle admin (serverAdmin slap) d'un joueur humain, admins exemptés.</summary>
+        /// <summary>Joueur que le mod est en train de gifler (-1 : aucun) : le jeu applique les dégâts pendant la commande, sans motif distinct.</summary>
+        public static int Slapping { get; private set; } = -1;
+
+        /// <summary>Gifle admin (serverAdmin slap) d'un joueur humain, admins exemptés. Pas une blessure pour les médecins.</summary>
         public static void Slap(int playerId, int damage, string reason)
         {
             var p = Players.Get(playerId);
             if (p == null || p.IsBot || p.IsAdmin || LineManager.IsOurBot(playerId)) return;
+            Slapping = playerId;
             ServerConsole.Execute("serverAdmin slap " + ServerConsole.Id(playerId) + " " + damage + " " + reason.Replace('\n', ' '), "Slap");
+            Slapping = -1;
         }
 
         /// <summary>Infraction d'un joueur humain : action suivante de l'échelle.</summary>
