@@ -564,9 +564,9 @@ mod_variable CMD:carnet:false
 | Clé | Défaut | Effet |
 | --- | --- | --- |
 | `naval` | `auto` | Mode naval (équipages de bots sur les navires ; FOL et charge générale suspendus). `auto` : détecté à chaque manche d après le mode de jeu (NavalAssault, NavalBattlefield), ce qui permet de mêler manches terrestres et navales sur une instance ; `true` / `false` le forcent (z103). |
-| `naval_portee` | 600 (50 à 1500) | Portée de tir des canons de navire (m). |
+| `naval_portee` | 600 (50 à 1500) | Plafond de la portée de tir des canons de navire (m). Depuis z123, chaque pièce tire au plus à sa vraie portée : environ 295 m (4 livres : goélette 8 canons, canonnière), 410 m (9 livres), 430 m (18 livres), 465 m (24 livres). |
 | `naval_arc` | 30 (5 à 60) | Demi-arc de tir horizontal des canons (°). |
-| `naval_hausse` | 2 (0 à 10) | Hausse des canonniers bots, en degrés par 100 m de distance à la cible. À régler en jeu : boulets courts → augmenter, longs → baisser. |
+| `naval_hausse` | 2 (0 à 10) | Sans effet sur les pièces connues depuis z123 (4, 9, 18 et 24 livres : hausse calculée sur la trajectoire du jeu). Pour une autre pièce : degrés par 100 m de distance. |
 | `naval_dispersion` | 2 (0 à 10) | Erreur de visée des canonniers bots : à chaque tir, le point d'impact est tiré au hasard dans un cercle autour de la cible, de rayon distance × tan(cette valeur en °) (2 ≈ 11 m à 300 m). 0 = tir parfait. |
 | `naval_canonniers_max` | 60 (1 à 60) | Canonniers bots maximum par navire (un par canon en dessous ; frégate 50 canons = 50). Moins de canonniers que de canons : ils servent le bord choisi par le capitaine et changent de bord avec lui. |
 | `naval_navires` | 5 (0 à 20) | Navires minimum sur l'eau en mode naval : le mod complète ceux de la carte (type au hasard, camp qui en a le moins). 0 = rien. |

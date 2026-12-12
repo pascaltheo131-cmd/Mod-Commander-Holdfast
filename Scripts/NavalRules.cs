@@ -3,6 +3,54 @@ using UnityEngine;
 
 namespace HoldfastCommander
 {
+    // Trajectoire d'un canon de navire, calculée comme le jeu.
+    public class NavalGun
+    {
+        public readonly float MaxUp; // hausse maximale de la pièce (°)
+        private const float MinUp = -5f;
+        private readonly float _speed, _gravity, _cutAt, _cutSpeed, _cutGravity;
+
+        // Après cutAt m parcourus, le jeu multiplie vitesse et gravité par cutSpeed et cutGravity.
+        public NavalGun(float speed, float gravity, float cutAt, float cutSpeed, float cutGravity, float maxUp)
+        {
+            _speed = speed; _gravity = gravity; _cutAt = cutAt; _cutSpeed = cutSpeed; _cutGravity = cutGravity; MaxUp = maxUp;
+        }
+
+        // Distance (m) où le boulet tiré avec upDeg de hausse est descendu de height m.
+        public float Reach(float upDeg, float height) =>
+            Fly(_speed, _gravity, upDeg * Mathf.Deg2Rad, 0f, height, true);
+
+        // Hausse (°) pour toucher à distance m ; la hausse maximale si c'est trop loin.
+        public float UpFor(float distance, float height)
+        {
+            float low = MinUp, high = MaxUp;
+            for (var i = 0; i < 12; i++)
+            {
+                var mid = (low + high) / 2f;
+                if (Reach(mid, height) < distance) low = mid; else high = mid;
+            }
+            return high;
+        }
+
+        // SimulateStaticProjectilePath : pas de 0,1 s, 100 au plus ; la hauteur suit la formule du jeu, pas la parabole exacte.
+        private float Fly(float speed, float gravity, float up, float x0, float y0, bool cut)
+        {
+            float vx = speed * Mathf.Cos(up), vy = speed * Mathf.Sin(up) - gravity * 0.1f;
+            float px = x0, py = y0, flown = 0f;
+            for (var i = 1; i < 100; i++)
+            {
+                vy -= gravity * 0.1f;
+                float x = x0 + vx * i * 0.1f, y = y0 + vy * i * 0.1f;
+                if (y <= 0f) return py > y ? px + (x - px) * py / (py - y) : px;
+                flown += Mathf.Sqrt((x - px) * (x - px) + (y - py) * (y - py));
+                if (cut && flown >= _cutAt) return Fly(speed * _cutSpeed, gravity * _cutGravity, Mathf.Atan2(y - py, x - px), x, y, false);
+                px = x;
+                py = y;
+            }
+            return px;
+        }
+    }
+
     // Règles navales pures : aucune dépendance au jeu, testées hors du jeu.
     public static class NavalRules
     {
@@ -41,8 +89,18 @@ namespace HoldfastCommander
             pitchUpDeg = Mathf.Atan2(localDir.y, flat) * Mathf.Rad2Deg;
         }
 
-        // Hausse pour une distance : degPer100 degrés par 100 m, entre 0 et maxDeg.
-        // shortcut: linéaire (vitesse du boulet dans les données du jeu, pas dans le code) ; passer à la balistique si la mesure en jeu le demande.
+        // Valeurs du jeu (CannonInfo « Ship - … », boulets et CannonAimer lus dans ses données le 12/12/2026), par nom de pièce ; null si inconnue.
+        // shortcut: recopiées à la main ; à relire si une mise à jour de Holdfast change la portée des canons.
+        public static NavalGun Gun(string name)
+        {
+            if (name.StartsWith("Cannon_4Pdr")) return new NavalGun(100f, 5f, 225f, 1f, 4f, 10f);
+            if (name.StartsWith("Cannon_9Pdr")) return new NavalGun(190f, 12f, 300f, 1f, 4f, 10f);
+            if (name.StartsWith("Cannon_18Pdr")) return new NavalGun(190f, 12f, 300f, 1f, 4f, 11f);
+            if (name.StartsWith("Cannon_24Pdr")) return new NavalGun(400f, 40f, 300f, 0.6f, 1.75f, 10f);
+            return null;
+        }
+
+        // Pièce inconnue de Gun : hausse linéaire, degPer100 degrés par 100 m, entre 0 et maxDeg.
         public static float Elevation(float distance, float degPer100, float maxDeg)
         {
             return Mathf.Clamp(distance * degPer100 / 100f, 0f, maxDeg);

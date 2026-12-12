@@ -8,6 +8,7 @@ namespace HoldfastCommander
     {
         public int ObjectId;
         public Transform Body;          // lié à l'exécution (OnInteraction) ; null tant que non repéré
+        public NavalGun Gun;            // trajectoire de la pièce ; null si son nom est inconnu
         public int HumanId = -1;
         public Bot Gunner;
         public bool Ready;              // chargé et refoulé (tâche du canonnier)
@@ -17,6 +18,19 @@ namespace HoldfastCommander
         public int BotTr = -1;
         public int BotTrBy = -1;
         public float BotTrAt = -1f;
+        // Hauteur de la pièce au-dessus du point visé : la coque, 1 m au-dessus de l'eau (y = 0 dans le jeu).
+        public float AboveTarget => Mathf.Max(0.5f, Body.position.y - 1f);
+        private float _range = -1f;
+        /// <summary>Portée de tir : celle de la pièce, au plus naval_portee.</summary>
+        public float Range
+        {
+            get
+            {
+                if (Gun == null) return CommanderConfig.NavalRange;
+                if (_range < 0f) _range = Gun.Reach(Gun.MaxUp, AboveTarget);
+                return Mathf.Min(_range, CommanderConfig.NavalRange);
+            }
+        }
         // Axe de tir monde = forward du canon ; nul tant que non lié.
         public Vector3 Axis { get { return Body != null ? Body.forward : Vector3.zero; } }
     }
@@ -159,7 +173,7 @@ namespace HoldfastCommander
             {
                 var oid = t != null ? ItemIndex(t, map) : -1;
                 if (oid < 0) continue;
-                s.Cannons.Add(new NavalCannon { ObjectId = oid, Body = t });
+                s.Cannons.Add(new NavalCannon { ObjectId = oid, Body = t, Gun = NavalRules.Gun(t.name) });
                 if (ids.Length < 120) ids.Append(ids.Length > 0 ? "," : "").Append(oid);
             }
             // Étages de canons : hauteur dans le repère du navire au-dessus du plus bas (la hausse est réglée sur une batterie basse).

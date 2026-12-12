@@ -206,7 +206,7 @@ namespace HoldfastCommander
                 if (NavalRules.IsEnemy(s.Faction, o.Faction)) enemies.Add(o.Body.transform.position);
                 else if (o.Faction == s.Faction) allies.Add(o.Body.transform.position);
             }
-            return NavalRules.ClearShot(c.Body.position, c.Axis, CommanderConfig.NavalArc, CommanderConfig.NavalRange, enemies, allies);
+            return NavalRules.ClearShot(c.Body.position, c.Axis, CommanderConfig.NavalArc, c.Range, enemies, allies);
         }
 
         /// <summary>Navire ennemi le plus proche dans l'arc du canon (position de sa coque), comme EnemyInArc mais sans le contrôle des alliés.</summary>
@@ -217,7 +217,7 @@ namespace HoldfastCommander
             var enemies = new System.Collections.Generic.List<Vector3>();
             foreach (var o in Naval.Ships.Values)
                 if (o != s && o.Body != null && NavalRules.IsEnemy(s.Faction, o.Faction)) enemies.Add(o.Body.transform.position);
-            var i = NavalRules.NearestInArc(c.Body.position, c.Axis, CommanderConfig.NavalArc, CommanderConfig.NavalRange, enemies);
+            var i = NavalRules.NearestInArc(c.Body.position, c.Axis, CommanderConfig.NavalArc, c.Range, enemies);
             if (i < 0) return false;
             target = enemies[i];
             return true;

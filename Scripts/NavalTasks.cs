@@ -96,11 +96,13 @@ namespace HoldfastCommander
             var flat = new Vector3(target.x - muzzle.x, 0f, target.z - muzzle.z);
             var dist = flat.magnitude;
             if (dist < 1f) return false;
-            var e = (NavalRules.Elevation(dist, CommanderConfig.NavalElevation, MaxElevation) + NavalRules.HeightCorrection(_cannon.Height, dist)) * Mathf.Deg2Rad;
+            var gun = _cannon.Gun;
+            var e = (gun != null ? gun.UpFor(dist, _cannon.AboveTarget)
+                : NavalRules.Elevation(dist, CommanderConfig.NavalElevation, MaxElevation) + NavalRules.HeightCorrection(_cannon.Height, dist)) * Mathf.Deg2Rad;
             var world = flat / dist * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e);
             NavalRules.AimAngles(_cannon.Body.InverseTransformDirection(world), out var yaw, out var up);
             yaw = Mathf.Clamp(yaw, -CommanderConfig.NavalArc, CommanderConfig.NavalArc);
-            up = Mathf.Clamp(up, MinElevation, MaxElevation);
+            up = Mathf.Clamp(up, MinElevation, gun != null ? gun.MaxUp : MaxElevation);
             // Angle du fût : négatif = vers le haut (CannonAimer._AimArty tourne le fût de -x pour monter).
             BotCommands.AimCannon(bot.PlayerId, _cannon.ObjectId, _ship.Id, yaw, -up);
             if (log)
