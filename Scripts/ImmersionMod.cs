@@ -15,20 +15,17 @@ namespace CommanderImmersion
         private const string ConfigPrefix = "CMDIMM:";
         private const string EnabledKey = "CommanderImmersion.Enabled";
 
-        public static readonly Feature[] Features =
-        {
-            new CarnetFeature(),
-            new TerrainFeature(),
-            new UniformsFeature(),
-        };
-
+        // Aucun champ statique initialisé ici (ni dans CommanderMod) : il crée un constructeur statique, et uMod, qui les cherche
+        // aussi, ne sait plus lequel appeler (AmbiguousMatchException) : le serveur reste bloqué au chargement. Voir tests/chargement.
+        private static Feature[] _features;
         private static bool _isClient;
-        public static bool Enabled { get; private set; } = true;
-        public static bool Active => _isClient && Enabled;
+        private static bool _enabled;
+        public static bool Active => _isClient && _enabled;
 
         public static void Each(string what, Action<Feature> call)
         {
-            foreach (var f in Features)
+            _features ??= new Feature[] { new CarnetFeature(), new TerrainFeature(), new UniformsFeature() };
+            foreach (var f in _features)
             {
                 try { call(f); }
                 // e.Message seulement : e.GetType passe par System.Reflection, refusé par uMod.
@@ -38,10 +35,10 @@ namespace CommanderImmersion
 
         public static void Toggle()
         {
-            Enabled = !Enabled;
-            PlayerPrefs.SetInt(EnabledKey, Enabled ? 1 : 0);
-            if (!Enabled) Each("Clear", f => f.Clear());
-            Log.Info(Enabled ? "activé" : "coupé");
+            _enabled = !_enabled;
+            PlayerPrefs.SetInt(EnabledKey, _enabled ? 1 : 0);
+            if (!_enabled) Each("Clear", f => f.Clear());
+            Log.Info(_enabled ? "activé" : "coupé");
         }
 
         public void PassConfigVariables(string[] value)
@@ -59,7 +56,7 @@ namespace CommanderImmersion
         {
             if (!client) return;
             _isClient = true;
-            Enabled = PlayerPrefs.GetInt(EnabledKey, 1) == 1;
+            _enabled = PlayerPrefs.GetInt(EnabledKey, 1) == 1;
             ImmersionLoop.Ensure();
             Log.Info("Commander immersion (" + HoldfastCommander.CommanderMod.BuildDate + ") chargé.");
         }

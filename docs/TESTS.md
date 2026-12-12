@@ -97,11 +97,11 @@ Durée mesurée par le mod : `Ligne de <vous> formée en <t> s (<n> hommes).` **
 | G.4 | Faire fuir une ligne ennemie à moins de 100 m | Les lignes d'en face, au repos, acclament | |
 | G.5 | Fin de manche gagnée | Les bots acclament, dansent la gigue, saluent ; arrêt à la manche suivante | |
 
-## 8 ter. Immersion (z118)
+## 8 ter. Immersion (z119)
 
 | N° | Faire | Voir / journal | Rés. |
 |---|---|---|---|
-| M.1 | Lignes de [IMMERSION.md](IMMERSION.md), « Charger » ; entrer avec un PC qui a le mod | Journal du joueur : `[CMDIMM] Commander immersion (…z118) chargé.`, aucun `[CMDIMM]` d'erreur ; côté serveur, `[CMD]` comme avant | |
+| M.1 | Lignes de [IMMERSION.md](IMMERSION.md), « Charger » ; entrer avec un PC qui a le mod | Journal du joueur : `[CMDIMM] Commander immersion (…z119) chargé.`, aucun `[CMDIMM]` d'erreur ; côté serveur, `[CMD]` comme avant | |
 | M.2 | `!ligne 15` | Le carnet s'affiche à gauche ; F9 le replie | |
 | M.3 | Liste « À voir en jeu » d'IMMERSION.md | | |
 | M.4 | Entrer avec un PC sans le mod, puis avec une console | Les deux peuvent jouer, sans le visuel | |

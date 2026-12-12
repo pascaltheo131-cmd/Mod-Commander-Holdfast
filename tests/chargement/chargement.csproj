@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tout le mod, créé comme le fait uMod sur le serveur. GameDlls : dossier des DLL du jeu (Holdfast NaW_Data/Managed). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <GameDlls Condition="'$(GameDlls)' == ''">../../../commander-immersion/check/dll</GameDlls>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Scripts/*.cs" />
+    <Reference Include="$(GameDlls)/*.dll" />
+  </ItemGroup>
+</Project>

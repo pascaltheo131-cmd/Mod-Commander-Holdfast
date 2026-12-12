@@ -1,4 +1,4 @@
-# Immersion (z118)
+# Immersion (z119 ; la z118 bloque le serveur au chargement)
 
 Visuel chez les joueurs **PC** qui ont le mod, dans le même mod que Commander (avant z118 : mod séparé « Commander Immersion »). Les
 consoles et les joueurs sans le mod jouent normalement, sans ces effets.
@@ -75,6 +75,7 @@ L'herbe du jeu est dessinée par des outils tiers (Vegetation Engine, GPU Instan
 ## Vérifier
 
 - `dotnet run --project tests/terrain` et `tests/carnet` : règles pures et format du carnet.
+- `dotnet run --project tests/chargement` : **à lancer avant chaque export** ; crée les classes du mod comme uMod. Un champ statique initialisé dans `CommanderMod` ou `ImmersionMod` bloque le serveur au chargement (z118).
 
 À voir en jeu :
 
