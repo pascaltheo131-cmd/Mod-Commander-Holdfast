@@ -17,7 +17,7 @@ load_mod_client_only <ID>      # dans chaque rotation
 **F11** coupe ou rallume tout le visuel, **F9** replie le carnet (choix gardés).
 
 ## Carnet de l'officier (`CarnetFeature`)
-Au bord gauche de l'écran : effectif vivant / levé, pertes, armes chargées, formation, feu à volonté, moral. Réglage `CMD:carnet`, format des
+En haut à droite de l'écran : effectif vivant / levé, pertes, armes chargées, formation, feu à volonté, moral. Réglage `CMD:carnet`, format des
 messages : [CONFIG.md](CONFIG.md), « Carnet de l'officier ». Il disparaît sans ligne, ou après 8 s sans nouvelles du serveur.
 
 # Terrain et uniformes

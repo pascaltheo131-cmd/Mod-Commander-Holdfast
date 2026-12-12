@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CommanderImmersion
 {
-    /// <summary>Petit carnet d'époque au bord gauche de l'écran : état de la ligne de l'officier, envoyé par Commander (CMD:carnet).</summary>
+    /// <summary>Petit carnet d'époque en haut à droite de l'écran : état de la ligne de l'officier, envoyé par Commander (CMD:carnet).</summary>
     public class CarnetFeature : Feature
     {
         // F9 : pas codée en dur dans le jeu ; F1 console, F10 CSG Realism, F11 ce mod.
@@ -29,6 +29,7 @@ namespace CommanderImmersion
         private GUIStyle _titleStyle, _bodyStyle;
         private Font _font;
         private int _styledHeight;
+        private int _measuredWidth;
         private bool _measure;
         private Rect _box, _border, _titleRect, _bodyRect, _rule;
 
@@ -76,6 +77,7 @@ namespace CommanderImmersion
         {
             if (!_visible || Event.current.type != EventType.Repaint) return;
             if (_styledHeight != Screen.height) BuildStyles();
+            if (_measuredWidth != Screen.width) _measure = true;
             if (_measure) Measure();
             GUI.DrawTexture(_border, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Ink, 0f, 0f);
             GUI.DrawTexture(_box, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Paper, 0f, 0f);
@@ -99,13 +101,13 @@ namespace CommanderImmersion
         private void Measure()
         {
             _measure = false;
+            _measuredWidth = Screen.width;
             var pad = Mathf.Round(Screen.height * 0.009f);
             var title = _titleStyle.CalcSize(_folded ? _tab : _title);
             var body = _folded ? Vector2.zero : _bodyStyle.CalcSize(_body);
             var width = Mathf.Max(title.x, body.x);
             var height = title.y + (_folded ? 0f : pad + body.y);
-            // Bord gauche, sous le haut de l'écran : loin du chat, de la boussole et des munitions.
-            _box = new Rect(pad * 2f, Mathf.Round(Screen.height * 0.28f), width + pad * 2f, height + pad * 2f);
+            _box = new Rect(Mathf.Floor(Screen.width - width - pad * 4f), pad * 2f, width + pad * 2f, height + pad * 2f);
             _border = new Rect(_box.x - 1f, _box.y - 1f, _box.width + 2f, _box.height + 2f);
             _titleRect = new Rect(_box.x + pad, _box.y + pad, width, title.y);
             _rule = new Rect(_titleRect.x, _titleRect.yMax + pad * 0.5f, width, 1f);

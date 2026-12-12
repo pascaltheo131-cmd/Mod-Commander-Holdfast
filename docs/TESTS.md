@@ -98,7 +98,7 @@ Durée mesurée par le mod : `Ligne de <vous> formée en <t> s (<n> hommes).` **
 | N° | Faire | Voir / journal | Rés. |
 |---|---|---|---|
 | M.1 | Lignes de [IMMERSION.md](IMMERSION.md), « Charger » ; entrer avec un PC qui a le mod | Journal du joueur : `[CMDIMM] Commander immersion (…z119) chargé.`, aucun `[CMDIMM]` d'erreur ; côté serveur, `[CMD]` comme avant | |
-| M.2 | `!ligne 15` | Le carnet s'affiche à gauche ; F9 le replie | |
+| M.2 | `!ligne 15` | Le carnet s'affiche en haut à droite, sans cacher l'interface du jeu ; F9 le replie | |
 | M.3 | Liste « À voir en jeu » d'IMMERSION.md | | |
 | M.4 | Entrer avec un PC sans le mod, puis avec une console | Les deux peuvent jouer, sans le visuel | |
 
