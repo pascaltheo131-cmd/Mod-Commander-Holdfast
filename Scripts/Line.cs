@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HoldfastCommander
 {
-    /// <summary>Ce que fait la ligne dans son ensemble.</summary>
+    /// <summary>Ce que fait la ligne dans son ensemble. Valeurs lues par le mod client (Carnet) : ajouter à la fin seulement.</summary>
     public enum LineMode
     {
         /// <summary>En ligne, chacun à sa place autour de l'ancre.</summary>
@@ -157,6 +157,8 @@ namespace HoldfastCommander
         private readonly List<Bot> _medics = new List<Bot>();
         private bool _reassignPending;
         public int RaiseOk;
+        /// <summary>Hommes tombés depuis la création de la ligne (carnet de l'officier).</summary>
+        public int Losses;
         public int RaiseFailed;
         private int _botNumber;
         public string NamePrefix = "";

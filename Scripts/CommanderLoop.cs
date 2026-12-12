@@ -66,6 +66,7 @@ namespace HoldfastCommander
                 RoundEvents.Tick();
                 Automod.Tick(Clock.Now);
                 LastStand.Tick(Clock.Now);
+                Carnet.Tick(Clock.Now);
             }
             catch (Exception e)
             {

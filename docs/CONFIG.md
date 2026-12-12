@@ -336,6 +336,7 @@ mod_variable CMD:dedupwindow:1
 mod_variable CMD:disperseseconds:8
 mod_variable CMD:tuerdisperses:false
 mod_variable CMD:pauselevee:30
+mod_variable CMD:carnet:false
 # Levée
 mod_variable CMD:classes:ArmyLineInfantry,Guard,Grenadier,LightInfantry,Rifleman
 mod_variable CMD:classe:ArmyLineInfantry
@@ -530,6 +531,29 @@ aucun de vivant perd ses bots ; si le jeu n'a pas conclu 4 s plus tard, le mod t
 mod_variable CMD:drapeau_rayon:30
 mod_variable CMD:drapeau_alerte:35
 mod_variable CMD:drapeau_limite:40
+```
+
+## Carnet de l'officier (z116)
+| Clé | Défaut | Effet |
+| --- | --- | --- |
+| `carnet` (`officer_notebook`) | `false` | Envoie à chaque officier humain l'état de sa ligne (effectif, pertes, armes, mode, moral), affiché par le mod client **Commander Immersion**. Sans ce mod chez le joueur, rien ne se voit. Pas pour les servants de pièce ni les équipages. |
+
+Envoi par `serverAdmin quietPrivateMessage` : seulement quand l'état change, au plus une fois par seconde et par officier, avec un
+rappel toutes les 5 s. Cette commande n'écrit rien dans `logs_adminactions`, ni au chat, ni au webhook Discord.
+
+Format (version 1), champs entiers séparés par `;` :
+`CMDIMM|carnet;1;<vivants>;<pertes>;<chargés>;<rechargent>;<mode>;<feu à volonté 0/1>;<moral>`, puis `CMDIMM|carnet;1;fin` quand
+l'officier n'a plus de ligne.
+- Effectif levé = vivants + pertes (hommes tombés depuis la création de la ligne).
+- `chargés`, `rechargent` : soldats de ligne, tels que le mod les pilote (pas lu dans le jeu) ; -1 pour la cavalerie.
+- `mode` : `LineMode` (0 en ligne, 1 en marche, 2 colonne, 3 suit l'officier, 4 halte, 5 charge, 6 dispersion, 7 carré).
+- `moral` : 0 à 100 par pas de 5, -1 si `moral` est désactivé.
+- Des champs peuvent être ajoutés à la fin sans changer la version ; le client les ignore.
+
+Vérification du format : `dotnet run --project tests/carnet -p:ClientScripts=<dossier Scripts de commander-immersion>`.
+
+```
+mod_variable CMD:carnet:true
 ```
 
 ## Mode naval

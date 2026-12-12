@@ -1096,6 +1096,7 @@ namespace HoldfastCommander
             RoundEvents.OnBotLost(line.Faction);
             var sizeBefore = line.Count;
             line.Remove(bot);
+            line.Losses++;
             if (line.Mode != LineMode.Dispersing) Morale.OnLoss(line, sizeBefore, now);
             if (line.Sergeant == bot) PickSergeant(line);
             // Avec allowAutoRespawn false, le bot reste mort et connecté jusqu'au changement de manche.

@@ -142,6 +142,12 @@ namespace HoldfastCommander
             return Execute("serverAdmin privateMessage " + Id(playerId) + " " + Clean(text), "Message privé");
         }
 
+        /// <summary>Données pour les mods du client d'un joueur : rien à l'écran, aucun journal ni webhook. Sans guillemets.</summary>
+        public static bool Quiet(int playerId, string data)
+        {
+            return Execute("serverAdmin quietPrivateMessage " + Id(playerId) + " " + data, "Données muettes", false);
+        }
+
         // ---- Joueurs -------------------------------------------------------------------------
 
         /// <summary>Téléporte un joueur (ou un bot) sur un autre joueur (« teleport », exactement 2 arguments).</summary>
